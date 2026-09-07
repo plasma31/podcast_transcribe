@@ -1,0 +1,1884 @@
+% !TeX program = pdflatex
+% =========================================================================
+% Master's thesis
+% Title (as registered): Domain-Adaptive BERT Pretraining on Podcast
+% Transcripts for Downstream Understanding Topics
+% Author: Amar Kiran Sharma
+% Companion repository: https://github.com/plasma31/podcast_transcribe
+% The repository README.md follows the same chapter structure as this
+% document; the README is the concise version, this file is the full one.
+% =========================================================================
+\documentclass[12pt,a4paper,oneside]{report}
+\usepackage[a4paper,top=3cm,bottom=4cm,left=3cm,right=3cm,marginparwidth=1.75cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{setspace}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{csquotes}
+\usepackage[authoryear,round]{natbib}
+\usepackage{titlesec}
+\usepackage{tocbibind}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+% Running headers on all pages, including chapter-opening pages.
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter\quad #1}{}}
+\renewcommand{\sectionmark}[1]{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\setlength{\headheight}{15pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyhead[L]{\small\nouppercase{\leftmark}}%
+  \fancyfoot[C]{\small\thepage}%
+  \renewcommand{\headrulewidth}{0.4pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
+
+% Compact chapter and section headings: "1 Introduction" instead of the
+% two-line "Chapter 1 / Introduction" block.
+\titleformat{\chapter}[hang]
+  {\normalfont\LARGE\bfseries}
+  {\thechapter}
+  {1em}
+  {}
+\titlespacing*{\chapter}{0pt}{0pt}{10pt}
+
+\titleformat{\section}[hang]
+  {\normalfont\Large\bfseries}
+  {\thesection}
+  {1em}
+  {}
+\titlespacing*{\section}{0pt}{10pt}{10pt}
+
+\onehalfspacing
+\setlength{\emergencystretch}{3em}
+\setlist{noitemsep,topsep=0.35em}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue!50!black,
+    pdftitle={Domain-Adaptive BERT Pretraining on Podcast Transcripts for Downstream Understanding Topics},
+    pdfauthor={Amar Kiran Sharma}
+}
+% Robust so that \code{...} survives being written to the .toc/.lof/.lot
+% files without its underscores being re-tokenised.
+\DeclareRobustCommand{\code}[1]{\texttt{\detokenize{#1}}}
+\graphicspath{{figures/}{./figures/}}
+\newcommand{\optionalgraphic}[2][0.92\linewidth]{%
+\IfFileExists{#2}{\includegraphics[width=#1]{#2}}{%
+\fbox{\begin{minipage}{0.85\linewidth}\centering
+Figure file not included in this source package: \code{#2}\\[0.35em]
+Insert the exported figure with this file name before final compilation.
+\end{minipage}}}}
+% Registered thesis title. If the examination office recorded a different
+% title, change only this line.
+\newcommand{\projecttitle}{Domain-Adaptive BERT Pretraining on Podcast Transcripts for Downstream Understanding Topics}
+
+\lstdefinestyle{pythonstyle}{
+    language=Python,
+    basicstyle=\ttfamily\scriptsize,
+    keywordstyle=\bfseries,
+    commentstyle=\itshape,
+    stringstyle=\ttfamily,
+    showstringspaces=false,
+    breaklines=true,
+    breakatwhitespace=false,
+    frame=single,
+    columns=fullflexible,
+    keepspaces=true,
+    tabsize=4,
+    captionpos=b
+}
+\lstset{style=pythonstyle}
+\renewcommand{\lstlistlistingname}{List of Listings}
+
+\title{\projecttitle}
+\author{Amar Kiran Sharma}
+\date{\today}
+
+\begin{document}
+\pagenumbering{roman}
+
+% =========================================================================
+% Title page
+% =========================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+\vspace*{2cm}
+{\Large Master's Thesis\\[0.6cm]}
+{\huge\bfseries \projecttitle\par}
+\vspace{1.5cm}
+{\Large Submitted by\\Amar Kiran Sharma\par}
+% \vspace{0.4cm}
+% {\large Matriculation number: \underline{\hspace{3cm}}\par} % add before submission
+\vspace{1.0cm}
+{\large Supervisor: Prof.\ Dr.\ Christoph Scheich\\Second Examiner: Jan Bettinger\par}
+\vfill
+{\large Department of Applied Computer Science\\Hochschule Fulda -- University of Applied Sciences\\\today\par}
+\end{titlepage}
+
+% =========================================================================
+% Declaration
+% =========================================================================
+\chapter*{Declaration}
+\markboth{Declaration}{Declaration}
+\addcontentsline{toc}{chapter}{Declaration}
+I declare that I wrote this thesis independently and that I have named all sources, tools, and other help that I used. All code, data-processing descriptions, empirical results, figures, and interpretations are my own responsibility. Wherever I used the work of others, I have cited it in the text and listed it in the bibliography. This thesis has not been submitted, in the same or a similar form, to any other examination authority.
+
+\vspace{2.5cm}
+\noindent
+Fulda, \today \hfill \underline{\hspace{6cm}}\\
+\phantom{Fulda, \today} \hfill Amar Kiran Sharma
+
+% =========================================================================
+% Declaration on the use of AI tools
+% =========================================================================
+\chapter*{Declaration on the Use of AI Tools}
+\markboth{Declaration on the Use of AI Tools}{Declaration on the Use of AI Tools}
+\addcontentsline{toc}{chapter}{Declaration on the Use of AI Tools}
+Generative Artificial Intelligence (AI) tools supported the preparation of this thesis. Their use was limited to improving language, reviewing structure, explaining code behaviour, helping with debugging, and checking consistency. The tools were not used to invent empirical data, to change result files, or to make modelling decisions on their own. Every suggestion was reviewed, and then accepted, adapted, or rejected by me. I remain fully responsible for the final content of this thesis. Table~\ref{tab:ai-use} documents the use in detail.
+
+\begin{table}[htbp]
+\centering
+\caption{Documented use of AI-supported tools during thesis preparation.}
+\label{tab:ai-use}
+\begin{tabularx}{\linewidth}{p{0.24\linewidth}X p{0.22\linewidth}}
+\toprule
+Tool category & Use in the thesis process & Affected material \\
+\midrule
+Generative AI writing assistant & Language polishing, restructuring suggestions, consistency checks, and support in phrasing technical explanations. & Draft text, captions, explanatory paragraphs \\
+Generative AI coding assistant & Explanation of Python and \LaTeX{} errors, debugging support, and suggestions for clearer code documentation. & Pipeline descriptions, appendix code explanations \\
+Automated speech and language models & Whisper, pyannote, sentence-embedding models, and BERTopic were used as research instruments to build and analyse the corpus, not as writing aids. & Empirical pipeline and results chapters \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =========================================================================
+% Abstract
+% =========================================================================
+\chapter*{Abstract}
+\markboth{Abstract}{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+Podcasts have become an important place for public conversation. In social work, podcasts discuss counselling, family support, education, mental health, volunteering, church work, social policy, and the profession itself. Studying this material at scale is hard: podcasts are audio, they are spread across many hosting services, and they rarely exist as a ready-made research dataset.
+
+This thesis builds and evaluates a pipeline that turns German-language podcast audio into a structured, analysable text collection, and then explores the topics inside that collection. The pipeline finds and downloads episodes through the fyyd podcast directory, turns speech into text with OpenAI Whisper \citep[p.~28492]{radford2022whisper}, detects who speaks when with the open-source pyannote toolkit \citep[pp.~1983--1984]{bredin2023pyannote21}, connects each piece of text to the speaker whose speaking time overlaps it most, estimates a perceived vocal gender category from voice pitch, and stores every result in structured Parquet tables. Consecutive text pieces are then merged into ``chunks'' -- short, mostly single-speaker passages -- and the BERTopic method \citep[\S 3]{grootendorst2022bertopic} groups these chunks into topics.
+
+The final topic-model input contains 191{,}183 chunks from 4{,}400 successfully processed episodes across 83 podcasts. The selected configuration, built on a multilingual MiniLM sentence-embedding model with UMAP, HDBSCAN, and c-TF-IDF, produced 199 substantive topics; 51.0\,\% of the chunks remained unassigned outliers. The thesis argues that this outlier rate is not simply a failure: it is the honest result of cautious, density-based clustering applied to noisy everyday conversation. The main contributions are a restartable, fully documented processing architecture, an empirical comparison of topic-model configurations for German social-work podcasts, and a careful discussion of uncertainty, speaker attribution, and the ethical limits of pitch-based gender estimates.
+
+% =========================================================================
+% Acknowledgements
+% =========================================================================
+\chapter*{Acknowledgements}
+\markboth{Acknowledgements}{Acknowledgements}
+\addcontentsline{toc}{chapter}{Acknowledgements}
+First and most of all, I thank Prof.\ Dr.\ Christoph Scheich for supervising this thesis, for his patience, and for his guidance in shaping the computational and methodological side of this work.
+
+I also thank Prof.\ Dr.\ Markus Eckl and Clara Bach from the Department of Social Work for their domain perspective and for helping me understand why podcast conversations matter for social work. I thank Samuel Klippert and Jan Bettinger from the Department of Applied Computer Science for technical support, feedback, and many helpful discussions about the data-processing workflow.
+
+% =========================================================================
+% Contents and lists
+% =========================================================================
+\clearpage
+\markboth{Contents}{Contents}
+\tableofcontents
+\clearpage
+\markboth{List of Figures}{List of Figures}
+\listoffigures
+\clearpage
+\markboth{List of Tables}{List of Tables}
+\listoftables
+\clearpage
+\markboth{List of Listings}{List of Listings}
+\lstlistoflistings % tocbibind adds the contents entry automatically
+
+% =========================================================================
+% List of abbreviations
+% =========================================================================
+\clearpage
+\chapter*{List of Abbreviations}
+\markboth{List of Abbreviations}{List of Abbreviations}
+\addcontentsline{toc}{chapter}{List of Abbreviations}
+\begin{longtable}{p{0.2\linewidth}p{0.72\linewidth}}
+\toprule
+Abbreviation & Meaning in this thesis \\
+\midrule
+\endfirsthead
+\toprule
+Abbreviation & Meaning in this thesis \\
+\midrule
+\endhead
+AI & Artificial Intelligence \\
+AoIR & Association of Internet Researchers \\
+API & Application Programming Interface \\
+ASR & Automatic Speech Recognition \\
+BERT & Bidirectional Encoder Representations from Transformers \\
+CLI & Command-Line Interface \\
+CPU & Central Processing Unit \\
+CSV & Comma-Separated Values \\
+c-TF-IDF & Class-based Term Frequency--Inverse Document Frequency \\
+CUDA & Compute Unified Device Architecture (NVIDIA GPU computing platform) \\
+EDPB & European Data Protection Board \\
+F0 & Fundamental frequency, used here as a summary of vocal pitch \\
+GDPR & General Data Protection Regulation \\
+GPU & Graphics Processing Unit \\
+HDBSCAN & Hierarchical Density-Based Spatial Clustering of Applications with Noise \\
+HTML & HyperText Markup Language \\
+IFSW & International Federation of Social Workers \\
+IQR & Interquartile Range \\
+JSON & JavaScript Object Notation \\
+LDA & Latent Dirichlet Allocation \\
+NLP & Natural Language Processing \\
+RAG & Retrieval-Augmented Generation \\
+RSS & Really Simple Syndication (podcast feed format) \\
+S3 & Amazon Simple Storage Service; object storage used only for retained copies of large outputs \\
+SBERT & Sentence-BERT \\
+SHA-1 & Secure Hash Algorithm 1, used for deterministic identifiers and cache keys \\
+SPoRC & Structured Podcast Research Corpus \\
+TF-IDF & Term Frequency--Inverse Document Frequency \\
+UMAP & Uniform Manifold Approximation and Projection \\
+URL & Uniform Resource Locator \\
+UTC & Coordinated Universal Time \\
+\bottomrule
+\end{longtable}
+
+% =========================================================================
+% Glossary
+% =========================================================================
+\clearpage
+\chapter*{Glossary}
+\markboth{Glossary}{Glossary}
+\addcontentsline{toc}{chapter}{Glossary}
+This glossary explains the recurring terms of the thesis in plain language. Terms are ordered alphabetically.
+
+\begin{description}[style=nextline,leftmargin=0pt]
+\item[BERTopic] A topic-modelling method that combines sentence embeddings, UMAP, HDBSCAN, and c-TF-IDF to find groups of similar documents and describe them with characteristic words.
+\item[Chunk] A group of consecutive transcript segments from one episode, usually spoken by one speaker and limited in length. One chunk is one document for the topic model.
+\item[Coherence] A measure of how well the top words of a topic belong together. Higher coherence usually means the topic is easier to interpret.
+\item[Corpus] The complete collection of material under study; here, all processed podcast episodes and the texts derived from them.
+\item[Diarization] The automatic estimation of \emph{when different voices are active} in a recording. It produces anonymous speaker labels, not names.
+\item[Document] One unit of text handed to the topic model. In this thesis, one document is one chunk -- not a PDF, a file, or a whole episode.
+\item[Embedding] A list of numbers that represents the meaning of a text. Texts with similar meaning receive number lists that are close to each other.
+\item[Enclosure] The entry inside a podcast feed that carries the direct link to the audio file of an episode.
+\item[Episode] One published audio file of a podcast show.
+\item[Fundamental frequency (F0)] The physical pitch of a voice, measured in Hertz. Lower values sound deeper; higher values sound brighter.
+\item[fyyd] A public podcast directory with a free API. The pipeline uses it to find podcasts and list their episodes; the audio itself stays on the publishers' servers.
+\item[Grid search] A systematic way of trying out combinations of model settings and comparing the results.
+\item[Hallucination] Text that a speech-recognition model invents even though nobody said it, for example during music or silence.
+\item[Manifest] The central ledger table of the pipeline: one row per discovered episode with its status, attempt count, errors, timestamps, and output file paths.
+\item[Outlier (topic $-1$)] A chunk that the clustering step could not confidently place in any topic. Outliers are kept visible instead of being forced into topics.
+\item[Parquet] A column-oriented file format for tables. It is compact, typed, and fast to read for analysis, which makes it well suited for large research datasets.
+\item[Pipeline] The chain of automated steps that leads from downloaded audio to topic tables.
+\item[RSS feed] A machine-readable list of a podcast's episodes, including titles and audio links.
+\item[Segment] One Whisper timing unit: a start time, an end time, and the words recognised in between. In this pipeline each segment additionally carries the speaker selected for it.
+\item[Speaker label] An anonymous tag such as \code{SPEAKER_00} produced by diarization. It is only meaningful within one episode and never identifies a person.
+\item[Stopword] A very common word (such as ``and'' or ``aber'') that is removed before topic words are computed, because it appears everywhere and describes nothing specific.
+\item[Token] The small sub-word unit that a language model actually reads. A long word can consist of several tokens.
+\item[Topic] A group of chunks with similar content, together with the words that distinguish this group from the rest of the corpus.
+\item[Transcript] The text version of spoken audio.
+\end{description}
+
+\clearpage
+\pagenumbering{arabic}
+
+% =========================================================================
+% Chapter 1
+% =========================================================================
+\chapter{Introduction}
+\label{ch:intro}
+
+\section{Motivation}
+\label{sec:intro-motivation}
+A podcast is a series of audio episodes that anyone can publish and anyone can subscribe to. The format is open: professional media houses, public institutions, charities, independent creators, and informal groups all use it. Media researchers have argued for years that podcasts deserve to be studied as a medium of their own, not simply as ``radio on the internet'', because they are produced, distributed, and listened to differently \citep[pp.~164--165]{bottomley2015podcasting}\citep[pp.~170--171]{berry2015golden}. Industry surveys show that podcast listening keeps growing in large Western markets, which makes the medium increasingly relevant for research \citep{ofcom2025audio,edison2025infinitedial}.
+
+For this thesis, the interesting corner of that medium is social work. German-language podcasts now discuss counselling practice, youth welfare, family support, mental health, migration, poverty, debt counselling, volunteering, church-based social services, professional identity, and social policy. These conversations are more than entertainment. They are a public and professional space in which social work is explained, questioned, and made visible. Researchers in social work education have started to study podcasts as tools for teaching and professional development \citep[pp.~849--851]{ferrer2020podcasting}\citep[pp.~172--174]{hitchcock2021podcasting}\citep{fox2025podcasting}. What is missing is an empirical picture of \emph{what these podcasts actually talk about} -- and a practical way to obtain that picture.
+
+The obstacle is technical. Unlike newspaper articles or social-media posts, podcasts are not text. Before any text analysis can start, a researcher must find the feeds, download the audio, keep the metadata, turn speech into text, work out who is speaking, connect text and speakers, store everything in inspectable files, and finally convert the text into a form a statistical model can use. Every one of these steps can fail, and with thousands of hours of audio, every one of them is slow. The Structured Podcast Research Corpus (SPoRC) project describes exactly this fragmentation as the central obstacle to large-scale podcast research \citep[pp.~25132--25133]{litterer2025sporc}.
+
+\section{Problem Statement}
+\label{sec:intro-problem}
+The thesis is organised around two connected problems.
+
+The first problem is an \textbf{engineering problem}: how can roughly 4{,}500 podcast episodes be converted into a structured, machine-readable, speaker-attributed text collection in a way that is reproducible, fault-tolerant, and resumable? Transcription alone does not solve this. Whisper, the speech-recognition system used here, returns timestamped text but does not know who is speaking \citep[\S 2.3]{radford2022whisper}. The pyannote toolkit estimates speaker turns but produces no text and no real identities \citep[pp.~1983--1984]{bredin2023pyannote21}. Their time boundaries are computed independently and must be reconciled afterwards. On top of that, long audio processing runs are fragile: models crash, credentials expire, servers lack libraries, and single corrupted files can appear anywhere in the collection. A research pipeline must therefore do more than call a sequence of models. It must remember what has been done, resume after interruptions, record failures, and keep enough intermediate data that another researcher can inspect every decision.
+
+The second problem is an \textbf{analytical problem}: once such a collection exists, what thematic landscape appears when an unsupervised topic model is applied to speaker-attributed transcript chunks? The project is exploratory. There are no predefined categories and no labelled training data at useful scale, so the thesis uses BERTopic \citep[\S 3]{grootendorst2022bertopic}, a topic-discovery method that combines sentence embeddings, dimensionality reduction, density-based clustering, and a class-based variant of TF-IDF. The choice fits the setting: the corpus is large enough to reveal recurring themes, but too new to support supervised classification.
+
+\section{Research Questions}
+\label{sec:intro-rq}
+The thesis answers the following research questions:
+
+\begin{enumerate}
+    \item How can a reproducible podcast-analysis pipeline be designed that transforms distributed audio files into episode-level, segment-level, and chunk-level research artefacts?
+    \item How can speech recognition, speaker diarization, temporal matching, and acoustic pitch estimation be combined without overclaiming speaker identity?
+    \item Which BERTopic configuration provides the most interpretable baseline for German-language conversational podcast transcripts under constrained hardware?
+    \item Which topics are recovered from the resulting corpus, and how should the high share of outlier documents be interpreted?
+    \item What are the methodological limits of using automatically transcribed, diarized, and acoustically labelled podcast data for social-work research?
+\end{enumerate}
+
+\section{Contributions}
+\label{sec:intro-contributions}
+The thesis and its companion repository contribute the following implemented components:
+
+\begin{enumerate}
+    \item an acquisition workflow driven by a documented podcast list and the fyyd directory API \citep{fyydapi2026};
+    \item a persistent episode manifest that records status, attempts, and failure history, so interrupted work can resume without losing results;
+    \item an alignment rule that assigns each Whisper transcript segment to the pyannote speaker interval with the greatest time overlap;
+    \item optional per-speaker vocal-pitch summaries in which the underlying measurements (\code{f0_median_hz}, \code{voiced_ratio}, \code{f0_iqr_hz}, \code{gender_confidence}) are retained next to the simplified category;
+    \item deterministic, usually speaker-consistent construction of chunk documents for topic modelling;
+    \item reusable semantic embeddings that make controlled BERTopic comparisons possible;
+    \item structured Parquet tables for episodes, transcript segments, chunks, and topic results, all connected by stable identifiers;
+    \item an empirical comparison of eight full-corpus BERTopic configurations, together with audit and comparison utilities.
+\end{enumerate}
+
+\section{Scope and Delimitations}
+\label{sec:intro-scope}
+This thesis is a methodological and exploratory computational study. It does not claim to survey all German podcasts or all social-work communication: the seed list is domain-specific and leans towards known social-work and social-education podcasts. The analysis is unsupervised and should be read as topic \emph{discovery}, not as definitive content classification. Speaker labels are diarization labels, not verified identities; the labels \code{SPEAKER_00}, \code{SPEAKER_01}, and so on restart in every episode, so the same label in two episodes does not mean the same person. Perceived vocal gender is derived from voice pitch and is never a statement about a person's gender identity. These boundaries are not side notes; they are part of the method.
+
+Two further delimitations follow from the registered project title. The thesis does not fine-tune or further pretrain a BERT-style classifier on the corpus: building a labelled training set at meaningful scale is future work, and the corpus constructed here is the necessary first step towards it. The thesis also does not train a separate Latent Dirichlet Allocation (LDA) baseline \citep[pp.~993--994]{blei2003lda}. LDA appears in Chapter~\ref{ch:related} only as background, because SPoRC used it for large-scale topical mapping \citep{litterer2025sporc}. Restricting the modelling scope to BERTopic keeps the results chapter honest about what was actually run on this corpus.
+
+Finally, the pipeline is an offline batch research workflow. It does not provide a search interface, persistent cross-episode speaker identity, human transcript correction, or automatic object-storage synchronisation. Topic labels remain machine-generated evidence that requires human interpretation.
+
+\section{Structure of the Thesis}
+\label{sec:intro-structure}
+The remainder of the thesis is organised as follows:
+\begin{itemize}
+    \item Chapter~\ref{ch:related} reviews related work on podcast research, structured podcast corpora, speech recognition, diarization, voice acoustics, and topic modelling.
+    \item Chapter~\ref{ch:design} describes the research design, the data source, and the resulting dataset.
+    \item Chapter~\ref{ch:theory} explains the theoretical foundations and each model used in the pipeline, and why it was chosen.
+    \item Chapter~\ref{ch:architecture} presents the pipeline architecture and its design principles.
+    \item Chapter~\ref{ch:implementation} documents the implementation and realisation of the four processing stages, including commands, file formats, and worked examples.
+    \item Chapter~\ref{ch:results} reports the corpus and topic-model results and evaluates them.
+    \item Chapter~\ref{ch:discussion} discusses the findings, their limitations, and the ethical questions they raise.
+    \item Chapter~\ref{ch:conclusion} concludes and outlines future work.
+    \item The appendices contain the complete repository map, a command reference, and code listings.
+\end{itemize}
+
+The companion repository\footnote{\url{https://github.com/plasma31/podcast_transcribe}} follows the same chapter structure in its \code{README.md}, so that the concise repository documentation and this thesis can be read side by side.
+
+% =========================================================================
+% Chapter 2
+% =========================================================================
+\chapter{Related Work}
+\label{ch:related}
+This chapter places the thesis in its research landscape. It introduces the fields the pipeline builds on -- podcast research, structured podcast corpora, speech recognition, speaker diarization, voice acoustics, and topic modelling -- at the level of their guiding ideas. The specific models used in this project, and the reasons for choosing them, follow later in Chapter~\ref{ch:theory}.
+
+\section{Podcasts as a Computational Research Object}
+\label{sec:rel-podcasts}
+Podcasts are a difficult but rewarding object for computational analysis. They mix characteristics of broadcast media, private conversation, teaching, personal storytelling, and platform-distributed digital media. The medium is open enough that independent creators can publish without institutional gatekeeping, yet it is also increasingly professional and monetised \citep[pp.~164--166]{bottomley2015podcasting}\citep[pp.~170--172]{berry2015golden}. A podcast corpus therefore contains both polished institutional communication and highly informal speech.
+
+For research, the audio-first nature of podcasts is the central barrier. Written media can be collected and analysed directly. Podcasts must first pass through speech recognition, and this conversion is not neutral: it introduces errors, especially with overlapping speech, dialects, background music, and poor recording quality \citep[pp.~1672--1673]{koenecke2024careless}. Episodes are also long. A single episode can contain an introduction, advertisements, music, listener questions, interviews, and closing announcements -- and a topic model will see all of it unless the text is filtered or segmented first.
+
+A further recurring obstacle is data availability. Many feeds are public, but no single platform offers a complete, research-ready corpus with audio, transcripts, metadata, speaker turns, and clear licensing. Earlier datasets enabled work on summarisation, popularity, and misinformation, but they are often platform-limited or no longer easily accessible \citep[pp.~5903--5904]{clifton2020podcasts}.
+
+\section{Structured Podcast Corpora}
+\label{sec:rel-corpora}
+Two reference datasets frame this thesis. The Spotify Podcasts Dataset released 100{,}000 English-language episodes with transcripts and demonstrated the value of large spoken-document collections for research \citep[pp.~5903--5904]{clifton2020podcasts}. The more recent Structured Podcast Research Corpus (SPoRC) goes further: it combines more than one million English-language podcast transcripts with metadata, speaker-turn information, audio features, and inferred host and guest roles, and shows that podcasts can support content, network, and temporal analysis when they are treated as \emph{structured multimodal data} rather than as plain text \citep[pp.~25132--25134]{litterer2025sporc}.
+
+SPoRC is the closest large-scale model for the data-construction philosophy of this thesis. The differences are equally instructive, and they are taken up again in Chapter~\ref{ch:discussion}: this project is four orders of magnitude smaller, German-language, domain-specific, keeps speakers anonymous instead of inferring roles, and uses an embedding-based topic model where SPoRC used LDA for large-scale topical mapping.
+
+\section{Podcasts and Social Work}
+\label{sec:rel-socialwork}
+Social work is a practice-oriented field that also produces knowledge -- through publications, training, supervision, peer exchange, and increasingly through digital media. Podcasts give practitioners, researchers, activists, and organisations a place to narrate cases, explain services, debate policy, and define professional roles. Research in social-work education shows that podcasts are not just supplementary teaching material but genuine channels for professional knowledge \citep[pp.~849--851]{ferrer2020podcasting}\citep[pp.~172--174]{hitchcock2021podcasting}, including co-produced formats that involve service users and people with lived experience \citep{fox2025podcasting}.
+
+The research proposal that preceded this thesis described this as the \emph{communicative construction} of social work: in podcast conversations, social work is not only described but performed -- through examples, advice, evaluation, and professional self-positioning. The empirical gap is that nobody yet knows which themes dominate these podcasts or how the themes are distributed across shows. Topic modelling is a suitable first step because it summarises recurring patterns across a large corpus without a predefined codebook; it generates candidates for interpretation rather than final answers.
+
+\section{Automatic Speech Recognition}
+\label{sec:rel-asr}
+Automatic Speech Recognition (ASR) is the field concerned with turning audio into text. Modern ASR systems are neural networks trained on very large collections of paired audio and text. Whisper, the system most relevant here, was trained on roughly 680{,}000 hours of weakly supervised multilingual audio and transcribes many languages with segment-level timestamps \citep[p.~28492]{radford2022whisper}. Because such models can run locally, researchers can process thousands of hours of audio without sending the material to an external service.
+
+ASR research also documents the failure modes that matter for downstream analysis: invented text (``hallucinations'') during silence or music, repeated phrases, errors under poor audio quality, and reduced reliability for speech communities that are under-represented in training data \citep[pp.~1672--1674]{koenecke2024careless}. These findings matter for topic modelling because repeated artificial phrases can look like a topic if they occur across enough documents.
+
+\section{Speaker Diarization}
+\label{sec:rel-diarization}
+Speaker diarization answers a different question from ASR: not \emph{what} was said, but \emph{when which voice} was active. Diarization systems split a recording into speaker-homogeneous regions and give each inferred voice an anonymous label. The open-source \code{pyannote.audio} toolkit is the most widely used framework for this task \citep[pp.~7124--7125]{bredin2020pyannote}; its pipeline releases integrate voice-activity detection, segmentation, speaker embedding, and clustering, with benchmark results reported across standard datasets \citep[pp.~1983--1985]{bredin2023pyannote21}.
+
+Diarization research is equally clear about the limits: labels are anonymous groupings, not identities; one real speaker can be split into several labels; overlapping speech can be attributed to the wrong voice; and inserted clips or advertisements can create spurious extra speakers. Large corpus projects handle this differently -- SPoRC, for example, filters out speakers with very small speaking shares and infers host and guest roles \citep{litterer2025sporc} -- while this thesis keeps the anonymous labels and reports the uncertainty openly.
+
+\section{Acoustic Voice Features}
+\label{sec:rel-acoustics}
+Audio carries information beyond words. The fundamental frequency (F0) of a voice -- its physical pitch -- together with loudness, spectral, and timing features supports research on prosody and speaker characteristics. Standard toolkits such as openSMILE provide large inventories of such descriptors \citep[pp.~1459--1460]{eyben2010opensmile}. The classic YIN algorithm and its probabilistic successors are the standard methods for estimating F0 in speech \citep[pp.~1917--1918]{decheveigne2002yin}, and the librosa library provides accessible Python implementations \citep[pp.~18--19]{mcfee2015librosa}. SPoRC extracts several prosodic features, including F0, across its full corpus \citep{litterer2025sporc}.
+
+A separate strand of this literature warns against reading acoustic categories as identities. Pitch-based gender classifiers encode assumptions that are wrong for trans, non-binary, and gender-diverse speakers, and can fail systematically for older voices or voices affected by health conditions. Internet-research ethics guidance therefore treats automated inference about persons as a risk that must be justified and bounded, not as a neutral measurement \citep{franzke2020ethics}.
+
+\section{Topic Modelling: From LDA to Embedding-Based Models}
+\label{sec:rel-topicmodels}
+Topic modelling is a family of methods for discovering recurring themes in document collections without labels. Latent Dirichlet Allocation (LDA) is the canonical probabilistic approach: it represents each document as a mixture of topics and each topic as a distribution over words \citep[pp.~993--996]{blei2003lda}. LDA remains useful for interpretable prevalence analysis on large corpora -- SPoRC used it on more than a million transcripts \citep{litterer2025sporc} -- but it rests on bag-of-words assumptions: it only sees which words occur, not what they mean in context.
+
+A newer family of methods replaces word counts with \emph{embeddings} -- learned numeric representations of meaning. The BERT encoder demonstrated that pretrained transformer networks capture rich language structure \citep[pp.~4171--4172]{devlin2019bert}, and Sentence-BERT (SBERT) adapted such encoders to produce sentence-level embeddings suitable for clustering and search \citep[pp.~3982--3983]{reimers2019sentencebert}. BERTopic builds a complete topic model on top of these embeddings: it reduces the embedding space with UMAP \citep{mcinnes2018umap}, clusters the reduced vectors with HDBSCAN \citep[p.~205]{mcinnes2017hdbscan}, and describes each cluster with class-based TF-IDF \citep[\S 3]{grootendorst2022bertopic}. Because HDBSCAN may leave documents unassigned, embedding-based topic models make uncertainty explicit instead of forcing every document into a topic. Research on coherence measures provides quantitative tools for judging whether the resulting topic words belong together \citep[pp.~399--400]{roeder2015coherence}.
+
+\section{Summary and Research Gap}
+\label{sec:rel-gap}
+Taken together, the literature offers all the building blocks -- large-scale ASR, open diarization, acoustic feature extraction, and embedding-based topic modelling -- and one large-scale demonstration that podcasts can be turned into structured research data (SPoRC, in English). What it does not offer is a transparent, reproducible route for a \emph{smaller, German-language, domain-specific} corpus built on modest hardware, with speaker attribution and acoustic categories handled cautiously, and with every intermediate step inspectable. That is the gap this thesis addresses. The contribution is not any single model -- Whisper, pyannote, and BERTopic are all established tools -- but their integration into a restartable, auditable workflow and the methodological treatment of noisy conversational data.
+
+% =========================================================================
+% Chapter 3
+% =========================================================================
+\chapter{Research Design and Dataset}
+\label{ch:design}
+
+\section{Research Design}
+\label{sec:design-logic}
+The project follows a design-science and exploratory computational-social-science logic. It produces two inseparable outputs. The first is a working artefact: a pipeline that converts a collection of podcast audio into structured data. The second is an empirical analysis of the topics discovered in the resulting corpus. They cannot be separated because the quality of the topic model depends directly on the acquisition, transcription, diarization, chunking, and filtering decisions made earlier.
+
+The design is sequential. First, a seed list of relevant German-language podcasts is assembled. Second, available episodes are downloaded and stored locally. Third, the audio inventory is processed through transcription and diarization. Fourth, segment-level outputs are combined into chunk-level documents. Fifth, BERTopic configurations are trained and compared on identical inputs. Sixth, the results are interpreted with attention to coverage, outliers, coherence, and domain plausibility.
+
+\section{Corpus Source}
+\label{sec:design-source}
+The seed source for the main acquisition path is a spreadsheet of podcast names (\path{data_sources/list.xlsx} in the repository). A downloader script reads this list, queries the fyyd podcast directory through its public Application Programming Interface (API) \citep{fyyd2026about,fyydapi2026}, retrieves matching podcast metadata, obtains episode lists, downloads the audio files, and records a JSON summary of successes and failures.
+
+fyyd acts as a \emph{metadata source}, not as an audio host. It indexes podcast feeds, but the audio files stay on the publishers' servers and are reached through the enclosure links that the directory surfaces. This separation matters twice. Legally, downloading audio is governed by each publisher's terms; fyyd redistributes nothing. Methodologically, the metadata layer is comparatively stable while audio availability can change at any time -- which motivates downloading eagerly rather than streaming on demand. The design also has a known weakness: the script accepts the first fyyd search result for each podcast name, so ambiguous names can select the wrong show. Section~\ref{sec:impl-stage1} documents this limitation and the audit record that makes it checkable.
+
+The repository keeps two supporting acquisition routes: a parameterised Really Simple Syndication (RSS) feed downloader and a metadata collector for Podigee-hosted shows. Podcast hosting is heterogeneous -- some shows expose ordinary RSS enclosures while others need hosting-specific logic -- and a pragmatic corpus builder must allow for that. For the documented corpus, however, the fyyd route is the recorded acquisition method; the supporting scripts remain in the repository as recovery tools and are not silently interchangeable, because changing the discovery source would change the episode population.
+
+\section{Corpus Size and Attrition}
+\label{sec:design-attrition}
+The recorded manifest registers 4{,}530 episodes from 84 podcasts. Of these, 4{,}416 episodes were transcribed and diarized successfully and 114 failed. At the chunk-building stage, 4{,}400 episodes produced at least one retained chunk and 16 did not. The final topic-model input contains 191{,}183 chunks from 83 podcast folders -- one podcast contributed no successfully chunked episode. Table~\ref{tab:corpus-coverage} summarises these attrition points; Chapter~\ref{ch:results} analyses them.
+
+\begin{table}[htbp]
+\centering
+\caption{Corpus coverage and attrition across the pipeline stages.}
+\label{tab:corpus-coverage}
+\begin{tabular}{lr}
+\toprule
+Quantity & Value \\
+\midrule
+Podcasts registered in the manifest & 84 \\
+Episodes registered in the manifest & 4{,}530 \\
+Episodes successfully transcribed & 4{,}416 \\
+Episodes failed at the transcription stage & 114 \\
+Episodes successfully chunked & 4{,}400 \\
+Completed episodes without a retained chunk & 16 \\
+Chunks in the final BERTopic input & 191{,}183 \\
+Podcast folders represented in the chunk corpus & 83 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+This attrition is small relative to the corpus, but the more important point is that it is \emph{documented}. The manifest and the chunk-building state files distinguish between missing data, failed processing, and completed work. Without such state tracking, a corpus size can look precise while hiding silent failures.
+
+\section{Units of Analysis}
+\label{sec:design-units}
+The corpus changes its grain several times, and treating the levels as interchangeable would obscure both what a row means and where uncertainty enters. Table~\ref{tab:data-levels} fixes the vocabulary used throughout the thesis.
+
+\begin{table}[htbp]
+\centering
+\caption{Data levels in the corpus and their intended use.}
+\label{tab:data-levels}
+\begin{tabularx}{\linewidth}{lX>{\raggedright\arraybackslash}p{0.17\linewidth}X}
+\toprule
+Level & One row represents & Main identifier & Typical use \\
+\midrule
+Manifest & one discovered audio episode & \code{episode_id} & inventory, state, retries, paths \\
+Episode Parquet & one successfully processed episode & \code{episode_id} & complete transcript and episode summary \\
+Segment Parquet & one Whisper timing segment with one selected speaker & \code{episode_id} + \code{segment_idx} & time-aligned transcript analysis \\
+Chunk Parquet & several consecutive segment rows & \code{chunk_id} & embeddings, retrieval, topic modelling \\
+Document-topic table & one chunk in one model run & \code{chunk_id}; run-local \code{doc_id} & topic assignment and comparison \\
+Topic table & one discovered cluster or the outlier class & \code{topic} & interpretation and reporting \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The chunk is the central unit for topic modelling. It balances two needs: a unit that is too small gives the model fragments without enough meaning, while a unit that is too large (such as a whole episode) mixes several themes into one observation. Section~\ref{sec:theory-chunking} develops this argument in full.
+
+\section{Data Storage}
+\label{sec:design-storage}
+All processed outputs are stored in Parquet, a column-oriented table format. The choice supports efficient loading, typed columns, compression, and direct compatibility with Python analysis tools. It is especially appropriate for segment-level outputs, where one episode produces hundreds of rows and downstream steps often need only a few columns such as \code{text}, \code{speaker}, \code{start}, \code{end}, and \code{gender}. Selected tables are additionally mirrored as Comma-Separated Values (CSV) files for quick human inspection.
+
+Three artefact families are produced per episode: an episode-level Parquet file with metadata and the full transcript, a segment-level Parquet file with the matched transcript segments and acoustic features, and a debug JSON file that preserves the raw model outputs. The debug files allow auditing and reconstruction without repeating expensive transcription and diarization. Every command in the pipeline reads and writes local filesystem paths; the object store (S3) only retains copies of large outputs and is not an input to any processing stage.
+
+\section{Functional and Research Requirements}
+\label{sec:design-requirements}
+The requirements in Table~\ref{tab:requirements} were derived from the need to process a large, varied corpus while keeping every result connected to its source. Chapters~\ref{ch:architecture} and~\ref{ch:implementation} show how each requirement is realised in code.
+
+\begin{table}[htbp]
+\centering
+\caption{Functional and research requirements and their implementation.}
+\label{tab:requirements}
+\begin{tabularx}{\linewidth}{p{0.22\linewidth}XX}
+\toprule
+Category & Requirement & Implementation \\
+\midrule
+Acquisition & resolve the selected podcast list and download its episodes & \path{acquisition/fyyd_download.py} with \path{data_sources/list.xlsx} \\
+Batch operation & process large episode collections incrementally & \code{StateStore} and manifest status in the batch runner \\
+Failure recovery & preserve errors without losing successful work & append-only \code{failures.parquet} and retry flags \\
+Source tracking & retain source show, episode, speaker, and time & repeated keys and source fields in every Parquet level \\
+Standard formats & support efficient columnar analysis & Parquet as primary format; CSV for inspection copies \\
+Reproducibility & keep identifiers stable while source and chunk rules stay unchanged & \code{stable_episode_id()} and \code{stable_chunk_id()} \\
+Controlled experiments & compare model settings over identical vectors & one shared chunk file and a reused embedding matrix \\
+Auditability & expose missing or uncertain speaker and F0 results & \path{tools/audit_missing_speaker_gender.py} \\
+Portability & execute from local or mounted storage & CLI paths; machine-local manifest rebasing \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Ethical Starting Point}
+\label{sec:design-ethics}
+Podcast episodes are publicly distributed, but public availability does not remove ethical obligations. Transcription makes audio searchable; speaker attribution can amplify the consequences of recognition errors; and acoustic gender inference becomes harmful the moment it is read as identity inference. The project therefore avoids redistributing audio, works with transformed research artefacts, keeps speakers anonymous, and limits all claims about individuals. The full governance framework -- data-protection principles under the General Data Protection Regulation (GDPR), pseudonymisation guidance, internet-research ethics, and the ethical principles of the social-work profession -- is developed in Chapter~\ref{ch:discussion}, where it can be discussed together with the results it constrains.
+
+% =========================================================================
+% Chapter 4
+% =========================================================================
+\chapter{Theoretical Foundation}
+\label{ch:theory}
+This chapter explains the concepts and models the pipeline is built from, in the order in which the data meets them: speech recognition, speaker diarization, the alignment of the two, voice-pitch analysis, embeddings, dimensionality reduction, clustering, topic description, and finally the chunk -- the unit of text that holds everything together. For each model, the chapter states what it does, in plain terms, and why this particular model was chosen for this project.
+
+\section{Automatic Speech Recognition with Whisper}
+\label{sec:theory-whisper}
+Automatic Speech Recognition (ASR) estimates \emph{what was said and when}. The ASR system used in this pipeline is OpenAI Whisper, a neural network trained on roughly 680{,}000 hours of multilingual audio collected with weak supervision -- that is, with imperfect transcripts gathered at very large scale rather than small, hand-corrected datasets \citep[p.~28492]{radford2022whisper}.
+
+Whisper's output is a sequence of \emph{segments}. A Whisper segment is the basic temporal unit of the decoder: a start time, an end time, the text recognised in that interval, and several internal scores \citep[\S 2.3]{radford2022whisper}. Segment boundaries follow acoustic cues and decoder behaviour, not grammar. In practice segments are roughly one to thirty seconds long, do not correspond to sentences, and may end mid-clause. This definition matters for the whole thesis, because every later stage operates on these segments without reshaping them.
+
+Whisper was chosen for three reasons. First, it handles many languages -- essential for a corpus that is mostly German with scattered other languages. Second, it produces segment-level timestamps, which the speaker-alignment step requires. Third, it runs locally, so thousands of hours of audio never leave the research machine and can be processed in unattended batches. The recorded runs use the \code{small} model size as a compromise between speed and quality on the available hardware; Section~\ref{sec:impl-stage2} records the exact settings.
+
+Whisper is not error-free. Known problems include invented text (``hallucinations'') during silence or music, repeated phrases, and reduced reliability for non-standard speech; empirical work shows such errors occur at non-trivial rates and can disproportionately affect under-served speech communities \citep[pp.~1672--1674]{koenecke2024careless}. For topic modelling this is a real risk, because a repeated invented phrase that occurs across many episodes can look like a topic. The thesis treats generated text as model output, never as a source transcript.
+
+\section{Speaker Diarization with pyannote}
+\label{sec:theory-pyannote}
+Speaker diarization estimates \emph{when different voices are active}. It is a separate inference task from ASR: a diarization system hears the audio, splits it into regions, and groups regions that sound like the same voice under an anonymous label such as \code{SPEAKER_00}.
+
+The pipeline uses \path{pyannote/speaker-diarization-3.1}, the publicly released open-source pipeline of the \code{pyannote.audio} toolkit \citep[pp.~7124--7125]{bredin2020pyannote}. It was chosen because it is open, locally runnable, widely used, and benchmarked across standard diarization datasets \citep[pp.~1983--1985]{bredin2023pyannote21}; access requires accepting the model conditions on the Hugging Face platform and supplying a personal access token.
+
+Two properties of diarization output shape the whole analysis. First, the labels are anonymous and \emph{episode-local}: \code{SPEAKER_00} in one episode and \code{SPEAKER_00} in another episode are unrelated. The pipeline deliberately does not try to connect voices across episodes or to infer names and roles -- that would add new error sources and new privacy risks. Second, diarization errors propagate: a fragmented voice becomes several labels, overlapping speech can be credited to the wrong voice, and jingles or advertisements can create phantom speakers. The stored tables keep enough timing information to inspect such cases.
+
+\section{Aligning Transcripts and Speakers}
+\label{sec:theory-alignment}
+Whisper and pyannote segment time independently, so their boundaries never match exactly. The pipeline reconciles them with a deliberately simple rule: each Whisper segment is assigned to the diarized speaker interval with which it shares the most time. Formally, for a transcript segment $t=[t_s,t_e]$ and a diarization interval $d=[d_s,d_e]$, the shared time is
+\begin{equation}
+\operatorname{overlap}(t,d) = \max\bigl(0,\; \min(t_e,d_e) - \max(t_s,d_s)\bigr),
+\label{eq:overlap}
+\end{equation}
+and the segment receives the speaker label of the interval with the largest overlap. If no interval overlaps at all, the stored label is \code{Unknown}.
+
+The rule is transparent and easy to audit, which is why it was preferred over more sophisticated alternatives (splitting segments at speaker boundaries, majority voting, or confidence weighting). Its known failure mode is equally transparent: when voices overlap, or when one Whisper segment spans a speaker change, a single speaker is still selected. Methodologically, the alignment separates three distinct error types: a transcription error affects the text, a diarization error affects the speaker attribution, and an alignment error connects otherwise valid outputs incorrectly. The stored segment table keeps enough information to investigate all three.
+
+\section{Voice Pitch and Perceived Vocal Gender}
+\label{sec:theory-f0}
+The fundamental frequency (F0) of a voice is its physical pitch, measured in Hertz. The pipeline optionally estimates, for each diarized speaker in an episode, a summary of that pitch and a simplified category derived from it.
+
+The estimation uses \code{librosa.pyin} \citep[pp.~18--19]{mcfee2015librosa}, a probabilistic refinement of the classic YIN pitch-estimation algorithm \citep[pp.~1917--1918]{decheveigne2002yin}. Up to 90 seconds of a speaker's clearest turns are concatenated, F0 is estimated frame by frame in the range 50--400\,Hz, and three statistics are kept: the median F0, the \emph{voiced ratio} (the share of frames in which a pitch could be measured at all), and the interquartile range (IQR) of the voiced values. If the voiced ratio falls below 0.25, no category is assigned (\code{unknown}). Otherwise the median decides: below 155\,Hz the stored category is \code{male}, above 185\,Hz it is \code{female}, and values between the two thresholds are stored as \code{borderline}.
+
+The wording \emph{perceived vocal gender} is deliberate, and the thesis maintains it strictly. The categories describe how a voice's pitch falls relative to conventional thresholds in a limited audio sample. They are not statements about a person's gender identity, sex, or self-description -- voice is simply not a reliable indicator of identity, and pitch-based classifiers are known to fail for gender-diverse speakers, older voices, and voices affected by health conditions \citep{franzke2020ethics}. Two design decisions follow. The category set is not forced into a binary: \code{borderline} and \code{unknown} are first-class values. And the continuous measurements (\code{f0_median_hz}, \code{voiced_ratio}, \code{f0_iqr_hz}, plus a heuristic \code{gender_confidence} score) are stored next to every category, so later analysis can ignore the simplification entirely.
+
+\section{Embeddings and the Sentence-Transformer Model}
+\label{sec:theory-embeddings}
+An \emph{embedding} is a list of numbers that represents the meaning of a text. An embedding model reads a passage and places it as a point in a high-dimensional space, arranged so that passages with similar meaning end up near each other -- even when they share no words. This is the property that separates embedding-based topic modelling from older word-counting approaches: two speakers can discuss the same theme in completely different vocabulary and still be recognised as similar.
+
+The technique behind modern text embeddings is the transformer encoder, introduced at scale by BERT \citep[pp.~4171--4172]{devlin2019bert}. Sentence-BERT (SBERT) adapted such encoders to produce useful \emph{whole-passage} embeddings by training them on sentence-pair tasks \citep[pp.~3982--3983]{reimers2019sentencebert}. The concrete model used in this pipeline is \path{sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}, a multilingual member of the MiniLM family -- a compressed transformer produced by distilling a larger model \citep[pp.~5776--5777]{wang2020minilm} -- fine-tuned with the SBERT method on paraphrase data covering more than fifty languages. It outputs a 384-dimensional vector per text.
+
+This model was chosen for three project-specific reasons. First, it covers German well, which the corpus requires. Second, it is small enough to embed 191{,}183 documents repeatedly on the available mid-range GPU; controlled experiments become impractical if a single embedding pass takes days. Third, in the empirical comparison of Chapter~\ref{ch:results}, larger multilingual encoders (MPNet \citep[pp.~16857--16858]{song2020mpnet}, E5-large \citep{wang2022e5}, and the not-runnable BGE-M3 \citep[pp.~2318--2319]{chen2024bgem3}) did not produce better topic structure on this corpus -- a reminder that a bigger embedding model is not automatically better, because its geometry still has to interact well with the clustering steps.
+
+One clarification prevents a common confusion: this embedding-and-cluster pipeline is not Retrieval-Augmented Generation (RAG) \citep[pp.~9459--9460]{lewis2020rag}. RAG uses embeddings to \emph{retrieve} passages for a generative model to answer questions; BERTopic uses embeddings to \emph{group} a corpus into themes and generates no text. The shared tool is the embedding step itself.
+
+A practical caveat also belongs here: the chunk builder counts whitespace-separated words, while the encoder reads sub-word \emph{tokens} and has a fixed maximum sequence length. A very long chunk can therefore be silently truncated before embedding. Section~\ref{sec:impl-stage4} shows how to record the effective limit.
+
+\section{Dimensionality Reduction with UMAP}
+\label{sec:theory-umap}
+Uniform Manifold Approximation and Projection (UMAP) compresses high-dimensional vectors into a much smaller number of dimensions while trying to preserve the neighbourhood structure -- which points are close to which \citep[\S 1]{mcinnes2018umap}. The pipeline reduces the 384-dimensional embeddings to five dimensions before clustering, because density-based clustering works poorly in very high-dimensional spaces (distances become uninformative -- the ``curse of dimensionality'').
+
+UMAP's most important setting here is \code{n_neighbors}, the number of neighbours considered when learning the reduced geometry. Small values emphasise fine local structure and can fragment the space; large values emphasise broader structure and encourage bigger, more stable regions. The recorded experiments compare values of 30, 50, and 100. Three further settings are held fixed: \code{n_components}$=5$ (the output dimensionality), \code{min_dist}$=0.0$ (allows points to pack tightly, the standard choice when the goal is clustering rather than visualisation), and a fixed random seed of 42, because UMAP is stochastic and comparisons require repeatable projections.
+
+\section{Density-Based Clustering with HDBSCAN}
+\label{sec:theory-hdbscan}
+Hierarchical Density-Based Spatial Clustering of Applications with Noise (HDBSCAN) finds groups of points that form dense regions and -- crucially -- refuses to assign points that sit in low-density areas \citep[p.~205]{mcinnes2017hdbscan}. Those unassigned points receive the label $-1$ and are called \emph{outliers}. The outlier label is an explicit model result, not a missing value: it says ``this document did not clearly belong anywhere''.
+
+This behaviour is exactly why HDBSCAN suits conversational transcripts. Podcast speech contains greetings, transitions, advertisements, jokes, and fragments that genuinely belong to no theme. An algorithm that forces every document into a cluster (such as k-means) would dilute the real topics with this material; an algorithm that marks it as noise protects topic purity at the price of coverage. Chapter~\ref{ch:results} quantifies that price.
+
+Two settings matter most. \code{min_cluster_size} is the smallest number of documents that may form a reported cluster -- effectively, the minimum amount of corpus evidence required before a theme counts as a topic. The experiments compare 30, 50, and 80. \code{min_samples} controls how conservative the density estimate is; raising it from 1 to 5 in otherwise identical runs pushed many more documents into the outlier class, which is why the selected configuration keeps the permissive value of 1.
+
+\section{Topic Descriptions with c-TF-IDF}
+\label{sec:theory-ctfidf}
+Clustering produces numbered groups, not explanations. To describe each group, BERTopic uses class-based Term Frequency--Inverse Document Frequency (c-TF-IDF) \citep[\S 3]{grootendorst2022bertopic}. The idea is simple: concatenate all documents of one topic into one long pseudo-document, count how often each word (or two- and three-word phrase) occurs in it, and then down-weight words that occur in many topics. What remains at the top of the list are the words that make this topic \emph{different} from the rest of the corpus -- not merely its most frequent words. This is why everyday filler words do not dominate the topic labels.
+
+Before counting, a vectoriser removes \emph{stopwords}: extremely common words that describe nothing specific. The pipeline can combine standard German stopwords, corpus-specific additions, and an optional list of person names -- with the caveat, discussed in Section~\ref{sec:impl-stage4}, that removing names is a research decision: a host's name is noise, but the name of a public figure can be the subject of a discussion.
+
+\section{BERTopic: The Assembled Model}
+\label{sec:theory-bertopic}
+BERTopic \citep[\S 3]{grootendorst2022bertopic} chains the previous four components into one topic model:
+\begin{center}
+\code{chunk_text} $\rightarrow$ sentence embedding $\rightarrow$ UMAP reduction $\rightarrow$ HDBSCAN clusters or $-1$ $\rightarrow$ c-TF-IDF topic description.
+\end{center}
+Each component answers a different question: the embedding describes a document's position in meaning-space; UMAP produces a workable low-dimensional geometry; HDBSCAN decides which documents form dense groups and which remain outliers; c-TF-IDF supplies the distinguishing words. No component, alone or together, produces a final human topic label -- interpretation remains the researcher's task.
+
+BERTopic was preferred over the classical LDA model \citep[pp.~993--996]{blei2003lda} for two corpus-specific reasons. Conversational transcripts are full of synonyms, paraphrases, and incomplete sentences, which weakens word-count models but plays to the strength of semantic embeddings. And HDBSCAN's explicit outlier class is analytically honest for a corpus in which a large share of the text is genuinely non-thematic. The choice is a scope decision made before the experiments, not the result of a comparative benchmark: no LDA model was trained in this project.
+
+BERTopic offers one post-processing step used in the experiments: \emph{topic reduction}, which merges the most similar topics until a requested number remains (here 150 or 200). Reduction makes the inventory manageable but introduces a researcher-chosen target; the unreduced model is therefore kept for structural inspection.
+
+\section{Why the Modelling Unit Is a Chunk}
+\label{sec:theory-chunking}
+The final theoretical building block is the definition of the \emph{document} itself. A Whisper segment is too small: it often contains a phrase or half a sentence whose meaning depends on its neighbours, and embedding models produce unstable vectors for such fragments. A whole episode is too large: it can span an introduction, advertisements, several speakers, and multiple themes, and one vector would average all of that away.
+
+The chunk is the deliberately constructed middle level: a contiguous run of segments from one episode, kept to one speaker where possible, and bounded in length (the recorded settings aim at 220 words and cap at 320). Three regimes illustrate the trade-off. Very small chunks produce many weak vectors and high outlier rates. Very large chunks blend themes and blur topics. Intermediate chunks of a few hundred words give the encoder enough text for a stable vector while keeping each document thematically focused. With 191{,}183 chunks from 4{,}400 episodes -- about 43.5 chunks per episode -- the corpus sits in this intermediate regime.
+
+Chunking is consequently not a formatting step. It defines the population on which every embedding, cluster, and topic count is based. Changing the chunk rules changes the corpus, which is why the recorded chunk file, its settings, and its checksum are treated as part of every model result (Section~\ref{sec:impl-stage4}). Each chunk also carries its origin -- episode, podcast, speaker label, pitch category, and time span -- so that any topic assignment can be traced back to a place in a real conversation.
+
+% =========================================================================
+% Chapter 5
+% =========================================================================
+\chapter{Pipeline Architecture and Design}
+\label{ch:architecture}
+
+\section{Design Goals and Constraints}
+\label{sec:arch-goals}
+The pipeline was built under concrete constraints: a single workstation, an NVIDIA Quadro P5000 GPU, no root access on the processing server, and thousands of long audio files. These constraints shaped the design more than abstract software preferences did. A pipeline that only works on ideal hardware is of little use for applied research; what matters is that it records its state, tolerates failures, and resumes after interruption.
+
+Five goals follow. \emph{Reproducibility} requires explicit configuration, deterministic identifiers, stable file paths, and documented dependencies. \emph{Resumability} requires a persistent per-episode ledger that is saved after every episode. \emph{Fault tolerance} requires failure logging and retry support. \emph{Auditability} requires keeping intermediate outputs, not only final topic tables. \emph{Modularity} requires separating acquisition, per-episode processing, state management, chunk construction, and topic modelling.
+
+\section{System Overview}
+\label{sec:arch-overview}
+Figure~\ref{fig:pipeline} shows the conceptual data flow. Four stages structure both the implementation and Chapter~\ref{ch:implementation}: Stage~1 builds a local audio collection from the podcast list; Stage~2 transcribes, diarizes, aligns, and analyses each episode and persists the results; Stage~3 merges transcript segments into chunk documents; Stage~4 embeds the chunks and trains and compares BERTopic models.
+
+\begin{figure}[htbp]
+\centering
+\fbox{\begin{minipage}{0.92\linewidth}
+\centering
+\textbf{Stage 1} \quad podcast list (\code{list.xlsx}) $\rightarrow$ fyyd search $\rightarrow$ audio download $\rightarrow$ \path{fyyd_downloads/}\\[0.35cm]
+\textbf{Stage 2} \quad manifest job $\rightarrow$ Whisper transcription $\rightarrow$ pyannote diarization $\rightarrow$ overlap matching $\rightarrow$ F0 analysis $\rightarrow$ episode + segment Parquet, debug JSON\\[0.35cm]
+\textbf{Stage 3} \quad segment rows $\rightarrow$ speaker-aware chunk construction $\rightarrow$ \code{chunks_input.parquet}\\[0.35cm]
+\textbf{Stage 4} \quad chunk text $\rightarrow$ SentenceTransformer embeddings $\rightarrow$ UMAP $\rightarrow$ HDBSCAN $\rightarrow$ c-TF-IDF $\rightarrow$ topic tables and visualisations
+\end{minipage}}
+\caption[Conceptual data flow of the pipeline]{Conceptual data flow of the podcast-analysis pipeline. Every arrow is a persisted or explicit in-memory transformation; object storage is not a processing component.}
+\label{fig:pipeline}
+\end{figure}
+
+\section{Manifest-Driven Processing}
+\label{sec:arch-manifest}
+The core engineering pattern is a \emph{manifest}: one table with one row per discovered audio file, holding its identity, status, attempt history, errors, timestamps, runtime, and the exact paths of its outputs. Every audio file receives a deterministic identifier computed from its resolved absolute path with the Secure Hash Algorithm~1 (SHA-1), as shown in Listing~\ref{lst:stable-episode-id}.
+
+\begin{lstlisting}[language=Python,caption={Generation of the stable episode identifier.},label={lst:stable-episode-id}]
+def stable_episode_id(path: Path) -> str:
+    return hashlib.sha1(
+        str(path.resolve()).encode("utf-8")
+    ).hexdigest()
+\end{lstlisting}
+
+Scanning the same file at the same path always produces the same identifier, which makes repeated processing idempotent. The rule also has a documented limitation: moving a file changes its identifier even when the audio bytes are identical. Section~\ref{sec:impl-stage3} shows the local preparation this requires when the corpus moves between machines.
+
+A manifest row starts as \code{pending}, becomes \code{running}, and finishes as \code{done} or \code{failed}. The batch runner saves the manifest before processing starts and again after every single episode. The practical consequence: an interruption -- a killed process, a power failure, a GPU crash -- costs at most one episode of progress. Failed attempts are additionally appended to a separate failure log that a later successful retry does not erase, so the failure history of the corpus remains complete.
+
+\section{Episode Artefacts}
+\label{sec:arch-artifacts}
+Each successfully processed episode produces a bundle of three artefacts: an episode-level Parquet row (metadata, detected language, full transcript, counts), a segment-level Parquet table (every matched transcript segment with timing, speaker, pitch features, and text), and a debug JSON file that preserves the raw Whisper and pyannote outputs from which the tables were built. Bundling clarifies the contract between the per-episode processor and the batch runner, simplifies testing, and -- through the debug files -- allows later auditing without re-running the expensive models.
+
+\section{Resumability and Recovery}
+\label{sec:arch-recovery}
+Recovery is designed in, not added later. A \code{--rebuild_manifest} option rescans the download tree and merges the scan with the existing ledger. A \code{--skip_existing_outputs} option marks episodes as done when their output files already exist. Failed rows can be selected for another attempt with \code{--retry_failed}. Rows still marked \code{running} are treated as interrupted work and become candidates for reprocessing on the next run. Long transcription runs stretch over days; sessions time out, GPU memory fragments, individual files are corrupt, network storage fails transiently. Recording state after every episode converts each of these from a catastrophic failure into a local one.
+
+\section{From Prototype to Pipeline}
+\label{sec:arch-prototype}
+The project began as a single monolithic script that loaded Whisper and pyannote, processed one audio file, and printed matched segments to a log (reproduced in Appendix~\ref{app:code}). The prototype established feasibility, but it processed one file at a time, hard-coded credentials, wrote no durable structured outputs, and knew nothing about manifests, retries, schemas, or chunks. The final architecture keeps the prototype's useful logic -- the model calls and the overlap matching -- and moves it into a batchable, stateful design. This progression is typical for computational research: prototypes prove an idea; research pipelines then need state management, artefact schemas, and error handling before the idea can produce a corpus.
+
+\section{Separation of Concerns}
+\label{sec:arch-concerns}
+The pipeline separates five concerns: acquisition, per-episode processing, state persistence, chunk construction, and topic modelling. Each stage can be rerun and audited independently, and each component can be replaced without touching the others: Whisper could yield to a faster ASR model, pyannote could be upgraded, the pitch thresholds recalibrated, the chunk rules varied, or BERTopic compared against another clustering method -- all without re-downloading a single episode. This modularity is what turns a one-off analysis into a reusable research instrument.
+
+% =========================================================================
+% Chapter 6
+% =========================================================================
+\chapter{Implementation and Realisation}
+\label{ch:implementation}
+This chapter documents how the architecture of Chapter~\ref{ch:architecture} is realised in code, stage by stage. For every stage it names the scripts and functions involved, the exact commands of the recorded runs, the files written, and a worked example from the real corpus. The repository \code{README.md} contains the same material in condensed, directly executable form, including clickable links to every function mentioned here; Appendix~\ref{app:repo} maps the complete repository.
+
+\section{Environments and Hardware}
+\label{sec:impl-env}
+The project uses two separate Python environments, because the transcription stack and the topic-modelling stack were recorded with different PyTorch families. Environment~A (acquisition and Stage~2) contains FFmpeg bindings, Whisper, pyannote, librosa, pandas, and PyArrow on PyTorch~2.8.0 with CUDA~12.8 wheels. Environment~B (Stages~3 and~4) contains sentence-transformers~3.4.1, umap-learn~0.5.12, hdbscan~0.8.42, BERTopic~0.17.4, plotting libraries, and the stopword and name resources on PyTorch~2.3.1 with CUDA~11.8 wheels. Python~3.12 and Linux were used for the recorded runs; the exact dependency snapshots are versioned in the repository (\code{requirements.base.txt} and \code{requirements.venv_bertopic.txt}), and the README documents the tested installation step by step.
+
+All recorded processing ran on a single workstation with an NVIDIA Quadro P5000 GPU and no root access on the server. Two hardware-specific decisions follow. Whisper is invoked with \code{fp16=False}: on this older GPU, half-precision brings no reliable speed advantage, and the project preferred stability -- a detail worth reporting because throughput figures depend on it. And because system libraries could not be installed globally, audio decoding is routed through librosa rather than through the newer torch-based decoders (Section~\ref{sec:impl-stage2}). Graphics-card acceleration changes feasibility, not method: a CPU-only run validates paths and schemas, but full-corpus runtimes grow substantially.
+
+\section{Stage 1: Podcast Acquisition}
+\label{sec:impl-stage1}
+Stage~1 turns the selected podcast list into a local audio collection.
+
+\subsection{Input and Method}
+The acquisition corpus is defined by the spreadsheet \path{data_sources/list.xlsx}. For each row, \path{acquisition/fyyd_download.py} reads the podcast name (column \code{Podcast Name}, with \code{name} as fallback) and queries the fyyd API \citep{fyydapi2026}. The function \code{fyyd_search_podcast()} submits the name to the directory's search endpoint and accepts the \emph{first} returned podcast. \code{fyyd_get_episodes()} then requests up to 1{,}000 episodes for the selected fyyd identifier. Each episode entry supplies a title, a fyyd episode identifier, an episode number, and the enclosure URL -- the direct link to the audio file on the publisher's server.
+
+\code{download_audio()} streams each enclosure to disk in 256\,KiB blocks, so that an episode never has to fit into memory. \code{download_with_retries()} makes up to three attempts with a short pause after each failure, because hosting servers time out or stall temporarily and a single failed request should not classify a valid episode as unavailable. The outer loop additionally waits three seconds between episodes to avoid hammering the API. The script takes no command-line parameters; its input list, download root, and report path are constants at the top of the file, and running it starts the complete acquisition loop.
+
+\subsection{Output and Audit Record}
+Downloads are organised as one directory per podcast, \path{fyyd_downloads/<podcast name>/}, with one audio file per episode. The script records one result object per spreadsheet row in \path{artifacts/acquisition/fyyd_results.json}: the selected fyyd podcast identifier, the number of discovered episodes, the successfully downloaded episodes, the failed episode identifiers, and any top-level error. This report is the audit trail that connects the selected podcast list to the audio directories -- and it is what makes the ``first search result'' simplification checkable: ambiguous podcast names can be verified against the recorded fyyd identifiers before a large run.
+
+\subsection{Known Limitations of the Downloader}
+Two implementation details require care. The output filename combines the episode title and episode number and applies only \code{os.path.basename}; it does not perform full cross-platform filename normalisation. And downloads are written directly to their final path, so a run interrupted mid-transfer can leave a partial file. File size and decodability should therefore be checked before Stage~2; the utility \path{tools/report_directory_usage.py} reports file counts and sizes per directory without decoding audio.
+
+\subsection{Supporting Acquisition Routes}
+\path{acquisition/rss_download.py} is a later, parameterised RSS downloader driven by \path{data_sources/redownload_list.xlsx}; \path{acquisition/podigee_scrape.py} records Podigee enclosure metadata in \path{data_sources/podigee_episodes.csv}. Both are retained as recovery utilities for episodes the fyyd route could not deliver. Stage~2 is technically source-agnostic once audio exists, but the documented corpus was acquired through the fyyd workflow, and the supporting routes must not be substituted silently, because changing the discovery source changes the episode population.
+
+\section{Stage 2: Transcription, Diarization, and Gender Analysis}
+\label{sec:impl-stage2}
+Stage~2 is the heart of the pipeline. \path{pipeline/batch_podcast_runner.py} scans the downloaded audio, maintains the manifest, and writes all output files; \path{pipeline/pipeline_core.py} processes one episode: transcription, diarization, alignment, and pitch analysis.
+
+\subsection{Command and Output Paths}
+Listing~\ref{lst:stage2-command} shows a smoke test that processes at most one episode and keeps its outputs separate from the recorded corpus snapshot.
+
+\begin{lstlisting}[language=bash,caption={Stage 2 smoke test: one episode, separate output tree.},label={lst:stage2-command}]
+source .venv/bin/activate
+export PYANNOTE_TOKEN="hf_replace_with_your_read_token"
+
+python pipeline/batch_podcast_runner.py \
+  --downloads fyyd_downloads \
+  --out_root outputs/smoke_test \
+  --state_dir outputs/smoke_test/state \
+  --whisper_model small \
+  --limit 1 \
+  --gender \
+  --rebuild_manifest
+\end{lstlisting}
+
+\code{--out_root} controls where episode tables, segment tables, and debug JSON are written; \code{--state_dir} independently controls the manifest and failure-log location. For this command the files appear under \path{outputs/smoke_test/}: \path{state/manifest.parquet} and \path{state/failures.parquet}; \path{parquet/episodes/<episode_id>.parquet} (one row per completed episode); \path{parquet/segments/<episode_id>.parquet} (many timestamped rows per episode); and \path{json_debug/<episode_id>.json}. The recorded full corpus uses \path{outputs/state/} and \path{outputs/parquet/}. Supported audio extensions are \code{.mp3}, \code{.wav}, \code{.m4a}, \code{.flac}, \code{.ogg}, and \code{.aac}. Whisper selects CUDA automatically when available; pyannote stays on the CPU unless \code{--diar_gpu} is added. The pyannote models are gated: their conditions must be accepted on Hugging Face, and a read token must be exposed through \code{PYANNOTE_TOKEN}, \code{HF_TOKEN}, or \code{HUGGINGFACE_TOKEN}. Tokens are never written into source files.
+
+\subsection{Audio Loading Strategy}
+Audio is decoded once with \code{librosa.load(audio_path, sr=16000, mono=True)} and converted to a tensor of shape $(1,N)$; the same waveform is reused for diarization and pitch analysis. This small decision has large consequences. It avoids repeated decoding, and it works around a concrete server constraint: newer torch audio stacks expect shared FFmpeg libraries that cannot be installed without root access. Routing decoding through librosa and handing pyannote an in-memory waveform removes that fragile dependency; Whisper itself still requires an FFmpeg binary, which can live in the user's path.
+
+\subsection{Manifest and Processing Status}
+\code{build_episode_inventory()} records every discovered audio file and derives its \code{episode_id} with the hash rule of Listing~\ref{lst:stable-episode-id}. The class \code{StateStore} writes the manifest before processing starts and after every result. Table~\ref{tab:manifest-schema} lists the complete manifest schema as verified from the recorded corpus.
+
+\begin{table}[htbp]
+\centering
+\caption[Columns of the Stage 2 manifest]{Columns of \code{manifest.parquet}, written by \code{StateStore.save_manifest()}.}
+\label{tab:manifest-schema}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Manifest column & Stored value \\
+\midrule
+\code{episode_id} & SHA-1 key calculated from the resolved audio path \\
+\code{podcast_folder} & name of the podcast directory below \code{--downloads} \\
+\code{podcast_dir} & resolved directory path for that podcast \\
+\code{episode_path} & resolved source-audio path \\
+\code{episode_name} & audio filename without its extension \\
+\code{audio_ext} & lower-case audio extension \\
+\code{file_size_bytes} & source file size at the last inventory scan \\
+\code{mtime_ns} & source file modification time in nanoseconds \\
+\code{status} & \code{pending}, \code{running}, \code{done}, or \code{failed} \\
+\code{attempt_count} & number of processing attempts \\
+\code{last_error} & latest exception text, otherwise empty \\
+\code{last_run_started_at} & UTC start time of the latest attempt \\
+\code{last_run_finished_at} & UTC completion or failure time \\
+\code{runtime_sec} & successful processing duration in seconds \\
+\code{output_episode_parquet} & exact path of the episode table written after success \\
+\code{output_segments_parquet} & exact path of the segment table written after success \\
+\code{output_debug_json} & exact path of the debug JSON written after success \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The failure log \code{failures.parquet} contains \code{episode_id}, \code{episode_path}, \code{podcast_folder}, \code{attempt_count}, \code{error}, and \code{logged_at}; each row is one failed \emph{attempt}, not one unique episode, so the failure history survives later successful retries.
+
+\subsection{Transcription and Speaker Alignment}
+\code{PodcastPipeline.transcribe()} calls Whisper (\code{whisper.load_model("small")}, \code{transcribe(..., fp16=False)}) and returns the segments and the detected language. \code{PodcastPipeline.diarize()} runs \path{pyannote/speaker-diarization-3.1} on the shared waveform. The loader tries several keyword variants when passing the token, and it normalises the different output shapes that pyannote versions return (\code{itertracks}, \code{exclusive_speaker_diarization}, \code{speaker_diarization}) into plain dictionaries with \code{start}, \code{end}, and \code{speaker} -- defensive engineering, because research code outlives any single library version. If moving the diarization pipeline to the GPU fails, the code logs a warning and continues on the CPU rather than aborting the batch.
+
+\code{match_segments()} then applies the maximum-overlap rule of Equation~\ref{eq:overlap}; Listing~\ref{lst:overlap} shows its core. If no speaker interval overlaps a transcript segment, the stored label is \code{Unknown}.
+
+\begin{lstlisting}[language=Python,caption={Maximum-overlap speaker assignment in \code{match_segments()}.},label={lst:overlap}]
+overlap_start = max(t_start, float(d["start"]))
+overlap_end = min(t_end, float(d["end"]))
+overlap = max(0.0, overlap_end - overlap_start)
+
+if overlap > best_overlap:
+    best_overlap = overlap
+    best_speaker = d["speaker"]
+\end{lstlisting}
+
+\subsection{Pitch Analysis}
+With \code{--gender}, \code{concat_turns()} concatenates up to 90 seconds of qualifying speech per diarized speaker, discarding turns shorter than one second because very short clips give unstable pitch estimates (Table~\ref{tab:concat-params}). \code{estimate_gender_from_f0()} runs \code{librosa.pyin} over the concatenated waveform (search range 50--400\,Hz, frame length 2048, hop length 256 at 16\,kHz) and derives the category from the rules of Section~\ref{sec:theory-f0}: voiced ratio below 0.25 $\rightarrow$ \code{unknown}; median F0 below 155\,Hz $\rightarrow$ \code{male}; above 185\,Hz $\rightarrow$ \code{female}; otherwise \code{borderline}.
+
+\begin{table}[htbp]
+\centering
+\caption{Speaker-audio aggregation parameters for pitch analysis.}
+\label{tab:concat-params}
+\begin{tabular}{lll}
+\toprule
+Parameter & Default & Purpose \\
+\midrule
+\code{min_turn_sec} & 1.0\,s & drop turns too short for stable pitch \\
+\code{max_total_sec} & 90.0\,s & bound runtime and speaker dominance \\
+Sample rate & 16\,kHz & standardise audio for analysis \\
+Channels & mono & remove stereo variation \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The stored \code{gender_confidence} score is a bounded heuristic, not a calibrated probability: on the low side it grows with the distance below 155\,Hz (scaled by 50\,Hz), on the high side with the distance above 185\,Hz (scaled by 60\,Hz), and inside the borderline zone it peaks near 170\,Hz. The continuous measurements remain in every table, so the categories never have to be treated as facts.
+
+\subsection{Episode, Segment, and Debug Outputs}
+\code{write_artifacts()} writes the three artefacts only after \code{process_episode()} has completed successfully -- a half-processed episode leaves no partial tables behind. Tables~\ref{tab:episode-schema} and~\ref{tab:segment-schema} show the two Parquet schemas exactly as they appear in the recorded corpus. The debug JSON retains the keys \code{episode_id}, \code{podcast_folder}, \code{episode_path}, \code{whisper_language}, \code{whisper_segments}, \code{whisper_text_full}, \code{diarized_segments}, \code{segments}, \code{speaker_gender}, and \code{runtime_sec} -- the raw model outputs behind the tables.
+
+\begin{table}[htbp]
+\centering
+\caption{One-row episode Parquet schema.}
+\label{tab:episode-schema}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Episode column & Stored value \\
+\midrule
+\code{episode_id} & episode key used by the manifest and segment table \\
+\code{podcast_folder} & source podcast directory name \\
+\code{episode_path} & resolved source-audio path \\
+\code{episode_name} & audio filename without its extension \\
+\code{whisper_language} & language code predicted by Whisper \\
+\code{whisper_text_full} & all Whisper segment text joined in time order \\
+\code{runtime_sec} & processing duration in seconds \\
+\code{n_whisper_segments} & number of original Whisper segments \\
+\code{n_diarized_segments} & number of pyannote speaker intervals \\
+\code{n_segments} & number of aligned transcript rows \\
+\code{n_speakers} & number of anonymous pyannote labels \\
+\code{speakers_json} & JSON list of anonymous speaker labels \\
+\code{speaker_gender_json} & JSON object with the per-speaker pitch results \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Many-row segment Parquet schema; this table is the direct text input to Stage 3.}
+\label{tab:segment-schema}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Segment column & Stored value \\
+\midrule
+\code{episode_id} & source episode key \\
+\code{podcast_folder} & source podcast directory name \\
+\code{episode_path} & resolved source-audio path \\
+\code{episode_name} & audio filename without its extension \\
+\code{whisper_language} & language code predicted for the episode \\
+\code{segment_idx} & zero-based Whisper segment position \\
+\code{start}, \code{end} & segment start and end times in seconds \\
+\code{speaker} & speaker interval selected by maximum overlap \\
+\code{gender} & pitch-based category for the selected speaker \\
+\code{gender_confidence} & rule-based score from the median F0 and the configured bands \\
+\code{f0_median_hz} & median voiced F0 for the selected speaker \\
+\code{voiced_ratio} & share of analysed frames with an F0 value \\
+\code{f0_iqr_hz} & interquartile range of voiced F0 values \\
+\code{text} & Whisper text for this time interval \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{A Worked Example}
+The stored episode \code{0746f4b7...} is episode~16, \emph{\#Träume}, of a children's radio-style podcast. Whisper detected German; the episode table records 277 Whisper segments, 298 diarized speaker intervals, five speakers, and a processing runtime of 111.6 seconds. Its first segment rows read: \code{SPEAKER_04} (category \code{female}, median F0 253.4\,Hz) opens with \enquote{Hallo und herzlich willkommen \ldots{} Die 16.\ Episode zum Thema Träumen}, holds the floor for the first four segments, and hands over to \code{SPEAKER_01} (also \code{female}) at second~31. Every value in this paragraph can be reproduced by opening the two Parquet files with pandas; the README shows the three-line command.
+
+\subsection{Failure Modes and the Speaker Audit}
+The recorded failure log contains 343 rows covering 115 distinct episodes; 342 of the 343 attempts failed with the same error class -- \code{RuntimeError: Failed to load audio} from FFmpeg -- and one with an internal pitch-analysis error. In other words, essentially all hard failures happened at the decoding step, before any model ran: corrupted or partially downloaded files, not model behaviour, drive the attrition. The final manifest marks 114 episodes as failed (one initially failing episode later succeeded).
+
+Failure can also be partial. An episode can transcribe perfectly while diarization returns nothing. \path{tools/audit_missing_speaker_gender.py} therefore audits every episode and records issue codes instead of discarding data. The recorded audit table contains 229 rows: the 114 failed episodes (no episode output at all) and 115 \emph{completed} episodes with speaker or pitch issues -- most commonly an empty diarization result combined with all-\code{unknown} pitch categories (108 episodes), a small number with empty segment tables (4), and three where pitch estimation produced only \code{unknown} labels. These transcript-only episodes remain available for analyses that do not require speakers.
+
+\section{Stage 3: Chunk Construction}
+\label{sec:impl-stage3}
+Stage~3, implemented in \path{pipeline/run_bertopic_from_manifest.py}, converts the Stage~2 segment tables into the chunk documents defined in Section~\ref{sec:theory-chunking}.
+
+\subsection{Input Preparation}
+Stage~3 reads the manifest, the episode Parquet files, and the segment Parquet files. One preparation step is required first, and its reason is worth stating explicitly. Stage~2 wrote the manifest on the original processing machine, so its two output-path columns contain that machine's absolute paths. On any other machine those paths do not exist -- and because Stage~3 opens exactly the paths stored in the manifest, it would find no files at all. Listing~\ref{lst:manifest-local} therefore copies the manifest and rewrites only the two output-path columns so they point into the current checkout. Two things deliberately do not change: the recorded manifest itself, because it is part of the documented corpus; and every \code{episode_id}, because the identifiers are stored values hashed from the original \emph{audio} paths (Listing~\ref{lst:stable-episode-id}) -- rewriting the \emph{output} paths does not affect them, so all later joins keep working. The step is only necessary because the corpus changed machines: when Stage~2 and Stage~3 run on the same machine and the \path{outputs/} tree has not moved, the stored paths remain valid, and the recorded manifest can be passed to \code{--manifest} directly.
+
+\begin{lstlisting}[language=Python,caption={Preparing \code{manifest.local.parquet} for the current checkout.},label={lst:manifest-local}]
+from pathlib import Path
+import pandas as pd
+
+output_root = Path("outputs").resolve()
+source = output_root / "state" / "manifest.parquet"
+destination = output_root / "state" / "manifest.local.parquet"
+
+manifest = pd.read_parquet(source)
+manifest["output_episode_parquet"] = manifest["episode_id"].map(
+    lambda episode_id: str(output_root / "parquet" / "episodes" / f"{episode_id}.parquet")
+)
+manifest["output_segments_parquet"] = manifest["episode_id"].map(
+    lambda episode_id: str(output_root / "parquet" / "segments" / f"{episode_id}.parquet")
+)
+manifest.to_parquet(destination, index=False)
+\end{lstlisting}
+
+\code{load_manifest()} applies four selection rules before any segment file is opened: it requires the identifier and both output-path columns; keeps only rows with \code{status=done} (the default); drops rows whose output paths are empty; and, if an \code{episode_id} occurs more than once, keeps its last row. For each retained row, \code{join_episode_and_segments()} opens exactly the files named in the manifest, joins missing episode-level columns onto the segment rows by \code{episode_id}, fills absent provenance columns from the manifest, and inserts \code{unknown} where speaker or gender information is missing -- keeping the gap explicit instead of silent.
+
+\subsection{Command and Files Written}
+\begin{lstlisting}[language=bash,caption={Stage 3: chunk construction only, no model training.},label={lst:stage3-command}]
+source .venv_bertopic/bin/activate
+
+python pipeline/run_bertopic_from_manifest.py \
+  --manifest outputs/state/manifest.local.parquet \
+  --output-dir outputs/chunk_build \
+  --no-train
+\end{lstlisting}
+
+With \code{--no-train}, the command performs manifest selection and chunk construction and nothing else: no embedding model is loaded and no BERTopic model is fitted. It writes four files into the output directory (Table~\ref{tab:stage3-outputs}). Omitting \code{--chunk-episode-limit} processes every episode not already marked \code{done} in the chunk-build state; adding, for example, \code{--chunk-episode-limit 600} bounds one invocation.
+
+\begin{table}[htbp]
+\centering
+\caption{Files written by the Stage 3 command.}
+\label{tab:stage3-outputs}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Output file & Contents \\
+\midrule
+\code{chunks_input.parquet} & all accumulated chunk rows; direct input to embeddings and BERTopic \\
+\code{chunks_input.csv} & the same rows in a larger, human-inspectable format \\
+\code{chunk_build_state.parquet} & latest chunking status for each episode \\
+\code{chunk_build_failures.parquet} & one row for every failed chunking attempt \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The state table records \code{episode_id}, \code{status}, \code{n_chunks}, \code{n_segments}, \code{error}, \code{processed_at}, \code{runtime_sec}, and the two source paths -- mirroring the manifest logic of Stage~2 at the chunk level.
+
+\subsection{How Transcript Rows Become Chunks}
+For each episode, the builder sorts the segment rows chronologically (order is part of the document's meaning and must not depend on file-read order), normalises whitespace, and removes source segments shorter than two words (typically one-word backchannels such as \enquote{ja} or \enquote{mhm}). Whitespace normalisation does exactly one thing: line breaks, carriage returns, and tabs become spaces, runs of spaces collapse into one, and both ends are trimmed -- so a stored segment text such as \code{"  Heute\n sprechen\twir   in der Jugendhilfe. "} becomes \enquote{Heute sprechen wir in der Jugendhilfe.} Nothing is stemmed, lemmatised, translated, or corrected: the words stay exactly as Whisper wrote them.
+
+The builder then walks through the remaining segments and adds them to a buffer that tracks the collected rows, their running word count, and the speaker of the first buffered segment. Before each addition, \code{build_chunks_for_episode()} decides whether the current buffer must be closed first; Listing~\ref{lst:chunk-close} shows the three active closing conditions, and Table~\ref{tab:chunk-params} summarises all settings.
+
+\begin{lstlisting}[language=Python,caption={[The three active chunk-closing conditions.]The three active chunk-closing conditions in \code{build_chunks_for_episode()}.},label={lst:chunk-close}]
+if current_rows:
+    if speaker_consistent and current_speaker is not None \
+            and seg_speaker != current_speaker:
+        force_flush = True
+    if current_words >= target_words:
+        force_flush = True
+    if current_words + seg_words > max_words:
+        force_flush = True
+\end{lstlisting}
+
+\begin{table}[htbp]
+\centering
+\caption{Chunk-construction settings used by the recorded corpus.}
+\label{tab:chunk-params}
+\begin{tabularx}{\linewidth}{lrX}
+\toprule
+Parameter & Default & Exact effect \\
+\midrule
+\code{--min-segment-words} & 2 & remove shorter source segments before grouping \\
+\code{--chunk-target-words} & 220 & close the current group once 220 words are reached \\
+\code{--chunk-max-words} & 320 & close before adding a segment that would exceed 320 words \\
+\code{--speaker-consistent} & true & close before a segment with a different speaker label \\
+\code{--min-doc-words} & 20 & remove completed chunks shorter than 20 words \\
+\code{--chunk-min-words} & 80 & accepted by the CLI but not used by the current code \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Two consequences deserve emphasis. The target is not a minimum: a speaker change can close a chunk long before 220 words, which is why the observed median chunk length is 97 words (Chapter~\ref{ch:results}). And a single source segment longer than 320 words is never split, so an unusually long Whisper segment can produce an oversized chunk. \code{flush_chunk()} joins the buffered texts in time order, keeps the first start and last end time, records how many segment rows were merged, and stores the speaker and gender values -- or \code{mixed} when several remain.
+
+\subsection{Chunk Identity and Schema}
+Each chunk receives a deterministic SHA-1 identifier over its origin and content prefix (Listing~\ref{lst:chunk-id}); the identifier is stable exactly as long as the source text, ordering, timestamps, and chunk settings stay unchanged.
+
+\begin{lstlisting}[language=Python,caption={\code{stable_chunk_id()}: episode, timestamps, position, and text prefix.},label={lst:chunk-id}]
+payload = f"{episode_id}|{start or 0:.3f}|{end or 0:.3f}|{idx}|{text[:200]}"
+chunk_id = hashlib.sha1(payload.encode("utf-8")).hexdigest()
+\end{lstlisting}
+
+\begin{table}[htbp]
+\centering
+\caption{Columns in \code{chunks_input.parquet} and \code{chunks_input.csv}.}
+\label{tab:chunk-schema}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Chunk column & Stored value \\
+\midrule
+\code{chunk_id} & SHA-1 key for joining chunk and model outputs \\
+\code{episode_id} & source episode key \\
+\code{podcast_folder} & source podcast directory name \\
+\code{episode_path} & source-audio path \\
+\code{speaker} & one speaker label, or \code{mixed} if several remain \\
+\code{gender} & one pitch-based category, or \code{mixed} if several remain \\
+\code{start} & start time of the first source segment \\
+\code{end} & end time of the last source segment \\
+\code{chunk_text} & joined text passed to the embedding model \\
+\code{word_count} & whitespace-separated word count \\
+\code{source_segment_count} & number of Stage 2 segment rows combined \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Table~\ref{tab:chunk-schema} lists the columns of the resulting chunk table. Applying these rules to the stored segment table \code{0001dc73...} produces, as its first retained chunk, a 224-word document built from 19 consecutive transcript rows: \code{SPEAKER_00} (category \code{female}), seconds 30.00--135.04, beginning \enquote{Hello and welcome to a new episode of key moments \ldots}. Nineteen timestamped rows become one topic-model document, and the episode, speaker, time span, and row count remain attached to it.
+
+\subsection{Resuming and Rebuilding}
+\code{build_chunks_resumable()} skips episodes whose latest chunk-build status is \code{done}, saves progress periodically, and removes duplicate \code{chunk_id} values before saving -- so an interrupted build simply continues when the same command is run again. \code{--rebuild-chunks} deletes the chunk table and both state files first; it exists for the case where the chunk rules themselves change, which by Section~\ref{sec:theory-chunking} means defining a new corpus.
+
+\section{Stage 4: Embeddings and BERTopic}
+\label{sec:impl-stage4}
+Stage~4 embeds the chunk documents and trains and compares topic models. It spans the main runner and three supporting scripts: the greedy grid search \code{greedy_grid_search_bertopic_from_chunks.py}, the reproduction helper \code{rerun_best_bertopic_from_grid.py}, and the comparison utility \code{compare_bertopic_runs.py}.
+
+\subsection{Fixing the Model Input}
+Model comparisons are only meaningful when every run reads the identical document population -- the same rows in the same order; otherwise a change in topic count or outlier rate could come from the data instead of the settings. The chunk builder's own output cannot guarantee this: Stage~3 is resumable, so its \path{chunks_input.parquet} grows whenever a further increment of episodes is chunked, and a model trained against the live file today and another trained tomorrow would silently see two different corpora. After Stage~3 completes, one shared copy is therefore created and checksummed:
+
+\begin{lstlisting}[language=bash,caption={Freezing the shared chunk corpus for all comparable runs.},label={lst:common-chunks}]
+mkdir -p outputs/common_chunks
+cp outputs/chunk_build/chunks_input.parquet \
+  outputs/common_chunks/chunks_input.parquet
+
+shasum -a 256 outputs/common_chunks/chunks_input.parquet
+\end{lstlisting}
+
+The copy freezes the rows and their ordering at one known moment, so chunk building can continue without touching the experiment population. The printed checksum is the frozen file's identity: recorded with every run, it later proves which runs are comparable and exposes any accidental regeneration or overwrite, and the embedding cache of Listing~\ref{lst:cache-key} hashes the same file, so cached vectors can never be reused for a corpus they were not computed from. Every documented full-corpus run in Chapter~\ref{ch:results} reads this one frozen file -- which is precisely why differences between the runs can be attributed to model configuration rather than to shifting document boundaries.
+
+\subsection{Embedding the Chunks}
+Only the \code{chunk_text} column is handed to the sentence-transformer; all other columns stay beside it for later joins and never influence the vector. The default model is \path{sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2} (Section~\ref{sec:theory-embeddings}); \code{--embedding-device} accepts \code{auto}, \code{cpu}, or \code{cuda}. Because the encoder reads sub-word tokens with a fixed maximum sequence length while chunks are bounded in whitespace words, the effective limit should be recorded before a full experiment -- a three-line check with \code{SentenceTransformer(...).max_seq_length} suffices -- and any truncation acknowledged as part of the model definition.
+
+The main runner lets BERTopic compute embeddings during fitting. The grid-search runner instead calls \code{get_or_compute_embeddings()} to compute the matrix once and then reuses it for every parameter combination. The cache key (Listing~\ref{lst:cache-key}) hashes the chunk file's path and content checksum, the embedding model and revision, the row count, and the first and last twenty identifiers -- so a stale or mismatched matrix can never be reused silently.
+
+\begin{lstlisting}[language=Python,caption={Inputs to \code{embedding_cache_key()}.},label={lst:cache-key}]
+h.update(str(chunks_path.resolve()).encode("utf-8"))
+h.update(file_sha1(chunks_path).encode("utf-8"))
+h.update(str(args.embedding_model).encode("utf-8"))
+h.update(str(args.embedding_revision).encode("utf-8"))
+h.update(str(len(chunks)).encode("utf-8"))
+h.update(str(chunks[args.id_column].head(20).astype(str).tolist()).encode("utf-8"))
+h.update(str(chunks[args.id_column].tail(20).astype(str).tolist()).encode("utf-8"))
+\end{lstlisting}
+
+\subsection{Assembling the Topic Model}
+\code{build_bertopic()} combines the components of Chapter~\ref{ch:theory}: UMAP with the configured neighbourhood, HDBSCAN with the configured density thresholds, and a CountVectorizer with c-TF-IDF for the topic words. The stopword regime can merge German stopwords, recurring person names, manual additions, and the repository file \path{pipeline/bertopic_extra_stopwords.txt}. Name removal is treated as a research decision, not a default: a host's name is corpus noise, but the name of a public figure may be the very subject of a discussion. The final stopword set is recorded in each run's \code{run_config.json}.
+
+Table~\ref{tab:bertopic-config} shows the configuration selected as the strongest baseline in Chapter~\ref{ch:results}; the full command appears in Appendix~\ref{app:commands}.
+
+\begin{table}[htbp]
+\centering
+\caption{Selected baseline BERTopic configuration.}
+\label{tab:bertopic-config}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Component & Setting \\
+\midrule
+Embedding model & \path{sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2} \\
+Embedding device & CUDA where available \\
+UMAP \code{n_neighbors} & 100 \\
+UMAP \code{n_components} & 5 \\
+UMAP \code{min_dist} & 0.0 \\
+HDBSCAN \code{min_cluster_size} & 50 \\
+HDBSCAN \code{min_samples} & 1 \\
+Vectoriser n-grams & 1--3 \\
+Vectoriser \code{min_df} & 10 \\
+Vectoriser \code{max_df} & 0.95 \\
+Topic reduction & 200 topics \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The implementation adapts a baseline BERTopic script developed by Samuel Klippert; corpus-specific Parquet parsing, manifest-aware input construction, the chunk builder, and the diagnostics described here were added for this project.
+
+\subsection{Grid Search and Reproduction}
+\code{greedy_grid_search_bertopic_from_chunks.py} explores the two most influential parameters greedily rather than exhaustively: it first compares UMAP neighbourhood values at a fixed middle cluster size, then compares cluster sizes at the selected neighbourhood value. A typical invocation passes \code{--nn-grid 10,15,20,30,50} and \code{--mcs-grid 10,20,30,50,80} over the shared chunk file and writes a timestamped session directory. \code{composite_scores()} normalises topic coherence (computed with gensim through \code{compute_coherence()}) and the outlier rate, reverses the outlier component so that higher coverage scores better, and combines both with a declared weight (\code{--coherence-weight 0.5} in the recorded searches). The winning configuration lands in \code{best_config.json} -- which means \emph{best according to this declared scoring rule}, not objectively correct; it is a comparison aid that still requires the manual inspection of Chapter~\ref{ch:results}. An optional \code{--max-docs} sample accelerates exploration but must be reported as sampling. \code{rerun_best_bertopic_from_grid.py} converts a chosen \code{best_config.json} into the main runner's parameters and prints the command for review; only \code{--execute} actually starts it.
+
+\subsection{Model Outputs}
+A completed run writes its artefacts under \path{outputs/<run>/podcast_chunks_sw-de/}, named so that the key parameters are visible in the directory name (for example \path{bertopic_minilm_n100_t200}: MiniLM embeddings, 100 UMAP neighbours, reduction to 200 topics). Table~\ref{tab:model-outputs} lists the principal files.
+
+\begin{table}[htbp]
+\centering
+\caption{Principal outputs of one BERTopic run.}
+\label{tab:model-outputs}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Output & Grain and interpretation \\
+\midrule
+\code{doc_topics.parquet} & one chunk with its assigned topic; the principal analysis table \\
+\code{chunks_with_topics.parquet} & complete chunk row plus \code{doc_id} and topic \\
+\code{topic_info.parquet} & topic number, size, automatic name, representation, examples \\
+\code{topic_words.parquet} & c-TF-IDF terms and scores for each topic \\
+\code{representative_docs.parquet} & transcript chunks selected as examples of a topic \\
+\code{doc_topic_probs.parquet} & optional probability matrix; potentially large \\
+\code{run_config.json} & parameters, paths, runtime, counts, completion metadata \\
+\path{bertopic_model/} & serialised model files \\
+\code{topics_overview.html} & interactive intertopic projection \\
+\code{topics_barchart.html} & interactive term-score plots \\
+\code{topics_hierarchy.html} & hierarchical relationship among topics \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+One identifier rule completes the chain of traceability: \code{doc_id} is local to one model fit and may change between runs; \code{chunk_id} is the stable key for every cross-run comparison. Through it, any topic assignment joins back to its chunk, the chunk to its episode and time span, and the time span to the original audio -- the property that Chapter~\ref{ch:intro} demanded of the whole system.
+
+% =========================================================================
+% Chapter 7
+% =========================================================================
+\chapter{Results and Evaluation}
+\label{ch:results}
+This chapter reports what the pipeline produced and how the results were evaluated. It moves from the corpus itself (Sections~\ref{sec:res-corpus} and~\ref{sec:res-chunks}) through the comparison of eight full-corpus topic-model configurations (Sections~\ref{sec:res-comparison}--\ref{sec:res-baseline}) to the validation procedures behind the numbers (Section~\ref{sec:res-validation}). All Stage~2 values were verified directly from the Parquet files of the recorded corpus; chunk and model values come from the persisted statistics file \path{docs/thesis/corpus_stats.json} in the repository.
+
+\section{Corpus-Level Results}
+\label{sec:res-corpus}
+Table~\ref{tab:corpus-snapshot} shows the recorded corpus snapshot. The manifest registers 4{,}530 episodes from 84 podcasts; 4{,}416 episodes (97.5\,\%) completed Stage~2 successfully and produced 2{,}039{,}935 aligned transcript segments -- on average 461.9 segments per episode. Total transcription compute time was 272.5 hours, a mean of 222.1 seconds per episode on the recorded hardware. The median completed episode contains two detected speakers (mean 3.16).
+
+\begin{table}[htbp]
+\centering
+\caption{Persisted corpus snapshot. Values belong to this recorded manifest and these chunk settings, not permanently to the codebase.}
+\label{tab:corpus-snapshot}
+\begin{tabular}{lr}
+\toprule
+Measure & Recorded value \\
+\midrule
+Podcasts registered in the manifest & 84 \\
+Episodes registered & 4{,}530 \\
+Completed episodes & 4{,}416 \\
+Failed episodes & 114 \\
+Episode and segment Parquet files & 4{,}416 each \\
+Transcript segments & 2{,}039{,}935 \\
+Mean segments per completed episode & 461.9 \\
+Median detected speakers per episode & 2 \\
+Episodes detected as German & 4{,}312 \\
+Total transcription compute time & 272.5\,h \\
+Mean processing time per episode & 222.1\,s \\
+Chunks used for the recorded models & 191{,}183 \\
+Episodes represented in the chunk corpus & 4{,}400 \\
+Median chunk length & 97 words \\
+95th-percentile chunk length & 231 words \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Whisper detected German for 4{,}312 of the 4{,}416 completed episodes (97.6\,\%); the remainder are mostly Polish (67) and English (19), with a scattering of other codes (Figure~\ref{fig:language}). Figure~\ref{fig:speakers} shows the distribution of detected speakers per episode; a long right tail of high speaker counts typically indicates diarization fragmentation, jingles, or inserted clips rather than genuinely large panels.
+
+\begin{figure}[htbp]
+\centering
+\optionalgraphic{figures/fig_language_distribution.png}
+\caption[Detected episode languages]{Languages detected by Whisper across the 4{,}416 completed episodes. The corpus is German-dominant (97.6\,\%).}
+\label{fig:language}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\optionalgraphic{figures/fig_speakers_per_episode.png}
+\caption[Detected speakers per episode]{Number of anonymous diarization labels per completed episode. The median episode has two detected speakers.}
+\label{fig:speakers}
+\end{figure}
+
+The failure analysis is unusually clear-cut. The append-only failure log contains 343 failed attempts across 115 distinct episodes, and 342 of these 343 attempts carry the same error class: FFmpeg could not decode the audio file. Attrition in this corpus is therefore driven almost entirely by unreadable source files -- corrupted or partially completed downloads -- and not by model failures. The speaker audit adds a second, subtler layer: 115 \emph{completed} episodes have speaker or pitch issues, most commonly an empty diarization result (108 episodes), and remain usable for text-only analyses.
+
+\section{The Chunk Corpus}
+\label{sec:res-chunks}
+Stage~3 produced 191{,}183 chunks from 4{,}400 episodes across 83 podcast folders -- about 43.5 chunks per episode. Sixteen completed episodes contributed no retained chunk because no candidate reached the 20-word minimum. The mean chunk holds 118.5 words, the median 97, and the 95th percentile 231 (Figure~\ref{fig:chunk-wordcount}).
+
+The median of 97 words -- well below the 220-word target -- is not an anomaly but a direct imprint of the speaker-consistency rule: in conversational episodes, speaker changes close most chunks long before the target is reached. The chunk file is therefore part of the model definition, and every comparable run reads the same frozen copy (Section~\ref{sec:impl-stage4}).
+
+\begin{figure}[htbp]
+\centering
+\optionalgraphic{figures/fig_chunk_wordcount.png}
+\caption[Chunk length distribution]{Distribution of chunk lengths in words. The speaker-consistency rule closes most chunks before the 220-word target; the median is 97 words.}
+\label{fig:chunk-wordcount}
+\end{figure}
+
+By pitch-based category, 95{,}898 chunks (50.2\,\%) carry the label \code{male}, 72{,}934 (38.1\,\%) \code{female}, 19{,}190 (10.0\,\%) \code{borderline}, and 3{,}161 (1.7\,\%) \code{unknown} (Figure~\ref{fig:gender}). Consistent with Section~\ref{sec:theory-f0}, these shares describe voice pitch in the processed audio, not the identities of the people speaking, and the borderline and unknown categories are reported rather than hidden.
+
+\begin{figure}[htbp]
+\centering
+\optionalgraphic{figures/fig_gender_distribution.png}
+\caption[Chunks by pitch-based category]{Chunks by perceived vocal gender category. The categories summarise pitch; they are not statements about identity.}
+\label{fig:gender}
+\end{figure}
+
+\section{Topic-Model Comparison}
+\label{sec:res-comparison}
+Eight full-corpus BERTopic runs are documented, all reading the identical frozen chunk file. Table~\ref{tab:run-configs} lists their configurations, Table~\ref{tab:run-outcomes} their primary outcomes, and Figures~\ref{fig:outlier-by-run} and~\ref{fig:topics-by-run} the two headline metrics side by side. All runs share the vectoriser maximum document frequency of 0.95 except the last, which tightened it to 0.85.
+
+\begin{table}[htbp]
+\centering
+\caption{Configurations of the eight documented full-corpus runs. The folder names encode only part of each configuration; the complete specification is in each run's \code{run_config.json}.}
+\label{tab:run-configs}
+\small
+\begin{tabularx}{\linewidth}{Xlrrrr}
+\toprule
+Run & Embedding & \code{n_neighbors}/dims & \code{mcs}/\code{ms} & Reduction & Runtime \\
+\midrule
+\path{bertopic_minilm_n100_t200} & MiniLM & 100 / 5 & 50 / 1 & 200 & 24\,min \\
+\path{bertopic_full_n100_t150} & MiniLM & 100 / 5 & 50 / 1 & 150 & 91\,min \\
+\path{bertopic_full_mcs30} & MiniLM & 30 / 5 & 30 / 1 & none & 43\,min \\
+\path{bertopic} & MiniLM & 30 / 5 & 50 / 1 & none & 43\,min \\
+\path{bertopic_mpnet_n100_t200} & MPNet & 100 / 5 & 50 / 1 & 200 & 53\,min \\
+\path{bertopic_minilm_n100_t200_ms5} & MiniLM & 100 / 5 & 50 / 5 & 200 & 24\,min \\
+\path{bertopic_e5_mcs50_ms1} & E5-large & 50 / 10 & 50 / 1 & none & 134\,min \\
+\path{bertopic_multilingual_e5_large} & E5-large & 50 / 10 & 80 / 5 & none & 134\,min \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Primary outcomes of the eight runs. A lower outlier rate is not by itself evidence of a better model.}
+\label{tab:run-outcomes}
+\begin{tabularx}{\linewidth}{Xrrr}
+\toprule
+Run & Topics excl.\ outlier & Outlier rate & Assigned chunks \\
+\midrule
+\path{bertopic_minilm_n100_t200} & 199 & 51.0\,\% & 93{,}677 \\
+\path{bertopic_full_n100_t150} & 149 & 52.3\,\% & 91{,}192 \\
+\path{bertopic_full_mcs30} & 622 & 56.6\,\% & 82{,}964 \\
+\path{bertopic} & 370 & 57.5\,\% & 81{,}241 \\
+\path{bertopic_mpnet_n100_t200} & 199 & 61.7\,\% & 73{,}203 \\
+\path{bertopic_minilm_n100_t200_ms5} & 199 & 64.5\,\% & 67{,}844 \\
+\path{bertopic_e5_mcs50_ms1} & 315 & 67.8\,\% & 61{,}488 \\
+\path{bertopic_multilingual_e5_large} & 145 & 71.7\,\% & 54{,}185 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\optionalgraphic{figures/fig_outlier_rate_by_run.png}
+\caption[Outlier rate by run]{Outlier share across the eight documented full-corpus runs.}
+\label{fig:outlier-by-run}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\optionalgraphic{figures/fig_topic_count_by_run.png}
+\caption[Topic count by run]{Number of non-outlier topics across the same runs.}
+\label{fig:topics-by-run}
+\end{figure}
+
+The metrics must be read for what they are. \emph{Topic count} describes granularity: a low count can mean clean broad themes or merged distinct discussions; a high count can mean fine-grained insight or fragmentation. \emph{Outlier rate} is the share of chunks assigned to topic $-1$: a high rate can reflect conservative clustering or genuinely non-thematic material, and a low rate can be bought by absorbing weak documents into broad clusters. \emph{Assigned chunks} measures application coverage but not correctness. \emph{Runtime} matters for reproducibility and extension. None of these numbers, alone, establishes quality; they narrow the field for the manual inspection described in Section~\ref{sec:res-validation}.
+
+\section{Effects of Individual Parameters}
+\label{sec:res-params}
+The paired runs isolate several effects. \textbf{Embedding model:} with identical downstream settings, MiniLM reached 51.0\,\% outliers where MPNet reached 61.7\,\% and multilingual E5-large 71.7\,\%; the larger models did not buy better coverage on this corpus, and the attempted BGE-M3 run could not start at all because its loader required a newer PyTorch than the recorded GPU stack supports. \textbf{UMAP neighbourhood:} raising \code{n_neighbors} from 30 to 100 (combined with reduction) produced fewer, larger topics and the strongest coverage. \textbf{HDBSCAN cluster size:} lowering \code{min_cluster_size} from 50 to 30 raised the topic count from 370 to 622 -- the expected granularity trade-off, at the price of more fragmentation and duplicate checking. \textbf{HDBSCAN conservativeness:} raising \code{min_samples} from 1 to 5 in otherwise identical MiniLM runs pushed the outlier rate from 51.0\,\% to 64.5\,\% without changing the reduced topic count -- corpus-specific evidence for keeping the permissive value when coverage matters. \textbf{Topic reduction:} the 150- and 200-topic targets make the inventory manageable but are researcher-chosen; the unreduced baseline is retained for structural inspection.
+
+One caveat applies throughout: where several settings differ between two runs, an effect cannot be attributed to one parameter alone. The greedy grid search of Section~\ref{sec:impl-stage4} exists precisely to isolate parameters under controlled conditions.
+
+\section{The Selected Configuration and Its Topics}
+\label{sec:res-selected}
+Under the joint criteria of coverage, granularity, interpretability, topic concentration, and runtime, the strongest recorded configuration is \path{bertopic_minilm_n100_t200} (Table~\ref{tab:headline-results}): multilingual MiniLM embeddings, 100 UMAP neighbours, HDBSCAN minimum cluster size 50 with minimum samples 1, and reduction to 200 topics. It yields 199 substantive topics, assigns 93{,}677 chunks (49.0\,\%), and leaves 51.0\,\% as outliers -- the lowest outlier rate among the runs that completed.
+
+\begin{table}[htbp]
+\centering
+\caption{Headline results of the selected configuration.}
+\label{tab:headline-results}
+\begin{tabular}{lr}
+\toprule
+Metric & Value \\
+\midrule
+Chunks & 191{,}183 \\
+Episodes & 4{,}400 \\
+Podcast folders & 83 \\
+Topics including outlier class & 200 \\
+Substantive topics excluding outlier class & 199 \\
+Outlier rate & 51.0\,\% \\
+Assigned rate & 49.0\,\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The recovered themes are recognisable and consistent with the social-work-oriented corpus: children, parents, and school; therapy and patient care; masculinity, sexuality, and gender; systemic counselling and reflection; feelings and relationships; church and religion; democracy and party politics; social media and journalism; housing; volunteering; digitalisation; debt counselling; nutrition and sport; alcohol and substance use. Such labels are researcher interpretations of top words plus representative chunks -- the model itself only produces word lists and examples.
+
+Figure~\ref{fig:topic-word-scores} shows the topic-word-scores chart for the first eight topics. The bars encode c-TF-IDF scores (Section~\ref{sec:theory-ctfidf}): words that are frequent \emph{within} a topic and rare \emph{across} the others. One visible property deserves comment: several topics list multiple inflected forms of one word -- Topic~0 contains \code{kind}, \code{kinder}, and \code{kindern}; a church topic lists \code{kirche}, \code{kirchen}, \code{katholische}, \code{katholischen}. The vectoriser counts surface forms, and German is morphologically rich, so each frequent form earns its own score. The embeddings are unaffected -- the chunks cluster correctly regardless of inflection -- and the duplication concerns only the displayed labels. Lemmatisation (reducing words to their dictionary form, for example with spaCy \citep{honnibal2020spacy}) could collapse the variants, but it would add another model and its errors; the thesis documents the redundancy as a limitation instead.
+
+\begin{figure}[htbp]
+\centering
+\optionalgraphic{figures/topic_word_scores.png}
+\caption[Topic-word scores of the selected model]{Topic-word scores for the first eight topics of the selected model. Bar length encodes the c-TF-IDF score; the colour of each subplot only identifies the topic. Export this figure from the final run as \path{figures/topic_word_scores.png}.}
+\label{fig:topic-word-scores}
+\end{figure}
+
+Figure~\ref{fig:hierarchical-topics} shows the hierarchical view: BERTopic averages the embeddings of each topic's chunks, computes pairwise cosine distances, and merges topics agglomeratively. Topics joining near distance zero are near-duplicates; late joins are semantically far apart. In this corpus the dendrogram surfaces plausible super-clusters -- finance (debt, taxes, shares), substances (cannabis, alcohol, smoking), digital media (WhatsApp, Instagram, TikTok), religion and philosophy, migration and housing -- which corroborates the underlying model: if related topics failed to merge until very high distances, that would be a warning sign about the embeddings or the clustering settings.
+
+\begin{figure}[htbp]
+\centering
+\optionalgraphic{figures/hierarchical_topics.png}
+\caption[Hierarchical topic structure]{Hierarchical clustering of the topics. The horizontal axis is cosine distance; colours mark sub-trees at a fixed cut height and carry no independent meaning. Export this figure from the final run as \path{figures/hierarchical_topics.png}.}
+\label{fig:hierarchical-topics}
+\end{figure}
+
+\section{Structure of the Unreduced Baseline}
+\label{sec:res-baseline}
+The unreduced MiniLM baseline (\path{bertopic}, 30 neighbours, no reduction) preserves the data-driven structure before any researcher-chosen aggregation: 370 substantive topics, 57.5\,\% outliers (109{,}942 chunks), a median topic of 108 chunks, and a largest topic of 2{,}447 chunks. Topic sizes are strongly right-skewed -- a few large themes coexist with many small ones (Figure~\ref{fig:baseline-sizes}). The twenty largest topics (Figure~\ref{fig:baseline-top}) cover religion and church, school and education, parenting and children, masculinity and gender, democracy and party politics, care and patients, media and journalism, housing, and mental health -- the same landscape as the reduced model, at finer grain.
+
+\begin{figure}[htbp]
+\centering
+\optionalgraphic{figures/fig_baseline_topic_size.png}
+\caption[Baseline topic-size distribution]{Topic-size distribution of the unreduced 370-topic baseline. Sizes are strongly right-skewed.}
+\label{fig:baseline-sizes}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\optionalgraphic{figures/fig_baseline_top_topics.png}
+\caption[Largest baseline topics]{The twenty largest topics of the unreduced baseline, labelled by their top c-TF-IDF terms.}
+\label{fig:baseline-top}
+\end{figure}
+
+\section{Validation and Quality Assurance}
+\label{sec:res-validation}
+The existence of output files is not evidence of their correctness: a transcript can exist and contain invented speech; a diarization file can exist and split one voice into three labels; a topic can exist and be uninterpretable. Validation therefore runs on three levels.
+
+\emph{Procedural validation} checks that the artefacts agree with each other: every \code{done} episode has its episode file, segment file, and debug JSON; every path recorded in the manifest exists; failures appear in the failure log with error text and attempt count; every successfully chunked episode contributed at least one chunk or its zero-output case is explained by the state file. In the recorded corpus these checks pass -- the counts in Table~\ref{tab:corpus-snapshot} were re-derived from the Parquet files themselves, and the audit utility contributes the structured issue codes reported in Section~\ref{sec:res-corpus}.
+
+\emph{Content validation} samples the material itself. The recommended design -- to be reported with sample size and criteria -- selects a stratified sample of episodes across podcasts (short and long, monologue and interview, with and without music) and rates several transcript windows per episode on four judgements: transcription adequacy, timestamp plausibility, diarization plausibility, and speaker-match plausibility, each on a five-point scale. The purpose is not a word-error-rate benchmark, which would require corrected reference transcripts, but the detection of systematic failure patterns -- especially repeated hallucination artefacts, which the SPoRC project counters with repeated-n-gram filtering \citep{litterer2025sporc} and which should be filtered here as well if found. Diarization is validated through the speaker-count distribution of Figure~\ref{fig:speakers} and inspection of its outliers; the pitch labels are validated for acoustic plausibility (do \code{unknown} cases have low voiced ratios, do \code{borderline} medians fall between the thresholds), never for identity accuracy, which the design cannot and does not measure.
+
+\emph{Interpretive validation} concerns the topics. Before any topic is presented as a result, at least five representative chunks are inspected alongside its top words, its largest contributing podcasts, and its neighbours in the hierarchy; topics are then classed as coherent, mixed, artefact, or uninterpretable. A topic whose top words read \enquote{children, parents, school} can still be youth welfare, parenting advice, school social work, or autobiography -- only the representative chunks decide. Automated coherence metrics such as $C_v$ \citep[pp.~399--400]{roeder2015coherence} support the grid search but are treated as complements to reading, not substitutes.
+
+Reproducibility completes the quality assurance: every run directory is named by its key parameters, carries its complete \code{run_config.json}, and refers to the frozen chunk file and its checksum. The comparison utility \code{compare_bertopic_runs.py} only compares runs whose chunk file and row ordering match.
+
+\section{Why There Is No Single Best Run}
+\label{sec:res-nobest}
+The experiments reveal a three-way trade-off between \emph{coverage} (how many chunks receive a topic), \emph{granularity} (how many distinct themes are preserved), and \emph{purity} (how coherent the topics remain). Every configuration improves one dimension at some cost to another: the selected run offers the strongest coverage with a manageable inventory; the unreduced baseline preserves the data-driven 370-topic structure; the \code{min_cluster_size} 30 run reveals fine themes at the price of 622 topics needing duplicate checks. The defensible summary is deliberately qualified: \emph{among the compared full-corpus configurations, the MiniLM run with broad UMAP neighbourhoods and reduction to about 200 topics provided the best coverage--runtime compromise, and the unreduced baseline was retained for structural inspection}. The selection criteria are named; no single metric is presented as objective truth.
+
+% =========================================================================
+% Chapter 8
+% =========================================================================
+\chapter{Discussion, Limitations, and Ethics}
+\label{ch:discussion}
+
+\section{A Pipeline as a Research Contribution}
+\label{sec:disc-pipeline}
+The pipeline itself is a research contribution, because in audio-first media every downstream finding is only as credible as the chain of transformations that produced its input. A topic model over podcast transcripts inherits every acquisition gap, transcription error, diarization mistake, and chunking decision upstream. The thesis therefore treats engineering details -- Parquet tables, the manifest, debug JSON, stable identifiers, retry logic, environment workarounds -- as methodological details: they determine whether the analysis can be reproduced, audited, and extended. The design keeps each result connected across its data levels: a topic assignment joins to a stable chunk, the chunk locates in one episode and time interval, and the source transcript segments remain available. Topic models thus stay interpretations of an inspectable corpus rather than detached labels.
+
+\section{Relation to SPoRC}
+\label{sec:disc-sporc}
+SPoRC \citep[pp.~25132--25134]{litterer2025sporc} shows what structured podcast research looks like at the scale of a million English transcripts. This thesis adopts its data-construction philosophy -- podcasts as structured multimodal data -- and adapts it to a setting SPoRC does not cover: a small, domain-specific, German-language corpus built on one workstation. The methodological differences follow from the goals. SPoRC infers host and guest roles; this thesis keeps speakers anonymous. SPoRC extracts several prosodic features; this thesis restricts itself to pitch summaries with explicit uncertainty. SPoRC uses LDA for large-scale topical mapping; this thesis uses BERTopic, as an up-front scope decision suited to moderately sized noisy conversational data -- not as a benchmark victory, since no LDA model was trained here. The difference in scale changes the contribution rather than weakening it: SPoRC demonstrates breadth; this project demonstrates a transparent, restartable route that a single researcher can actually execute and audit.
+
+\section{The Outlier Rate: Conservatism, Not Failure}
+\label{sec:disc-outliers}
+Is a 51\,\% outlier rate a failure? The thesis argues the opposite: it is the honest behaviour of density-based clustering on long-form conversation \citep[p.~205]{mcinnes2017hdbscan}. Two observations support this reading. First, podcast transcripts genuinely contain large amounts of non-thematic material -- greetings, transitions, back-channels, fillers, advertisements -- and forcing it into topics dilutes them, while marking it as noise protects them. Second, the outlier rate is not an artefact of the chosen encoder: MPNet and E5-large produced \emph{higher} rates (61.7\,\% and 71.7\,\%) under the same downstream settings, so switching embeddings does not remove it. A forced-clustering method such as k-means would deliver complete coverage and could serve as a sensitivity comparison for prevalence questions; it would not deliver more trustworthy topics. The right interpretation of the selected model is: about half the chunks form dense semantic neighbourhoods; the other half do not, and the model says so.
+
+\section{Embedding Choice and Its Confounds}
+\label{sec:disc-embeddings}
+The empirical ranking -- MiniLM best, MPNet second, E5-large third, BGE-M3 untestable -- must not be over-read. Three confounds bound it. First, larger encoders produce richer geometries that interact differently with UMAP and HDBSCAN; a higher outlier rate can reflect that mismatch rather than worse embeddings. Second, the BGE-M3 failure is an environment accident -- its loader needs a newer PyTorch than the recorded GPU stack supports -- and says nothing about its quality. Third, using identical downstream settings across encoders isolates the encoder but denies each encoder its own tuning; per-encoder tuning was outside the runtime budget. The defensible lesson is narrow: on this predominantly German conversational corpus, under fixed downstream settings and constrained hardware, a mid-sized multilingual encoder was the most practical and interpretable choice -- and recency or size alone guarantee nothing.
+
+\section{What the Recovered Topics Mean}
+\label{sec:disc-topics}
+Topics are computationally constructed summaries of recurring language use, not natural categories that were waiting to be discovered. The labels are researcher interpretations of word lists and examples, and in social work the same words carry different institutional meanings: a \enquote{therapy} topic may mix clinical treatment, counselling-like talk, self-help discourse, and institutional care; a \enquote{family} topic may mix parenting advice, youth welfare, biography, and policy. Chunk-level prevalence adds a further caution: long or highly segmented episodes contribute more chunks, so a topic can be large because a few long episodes dwell on it, not because many podcasts discuss it. Substantive claims should therefore report prevalence at several levels -- chunk, episode, podcast -- and always rest on representative chunks, not on top words alone.
+
+\section{Perceived Vocal Gender as a Sensitive Feature}
+\label{sec:disc-gender}
+The pitch component makes aggregate speaker-conditioned analysis possible, and it is the ethically most sensitive part of the pipeline. The design manages this by construction: cautious terminology (\emph{perceived vocal gender}), non-binary category sets with \code{borderline} and \code{unknown} reported separately, continuous features stored beside every label, uncalibrated thresholds acknowledged as conventions, and a strict prohibition on individual-level claims. This is preferable to suppressing the uncertainty -- silently dropping uncertain cases or forcing a binary would make the data look cleaner than it is. The labels can support questions like \emph{do topic clusters differ in their voice-category composition}; they cannot support any statement about a particular person, and the thesis does not make one.
+
+\section{Domain Bias}
+\label{sec:disc-bias}
+The corpus is not a neutral sample of German podcasting; it is oriented towards social work, counselling, civic life, health, and adjacent fields, and the topic landscape shows it. The prominence of children, family, therapy, church, and civic themes is corpus-specific. This is a problem only if generality is claimed beyond the sampling frame -- and for the actual research question, a domain-focused corpus is precisely what is needed. The coverage limits of the discovery route add to this: fyyd does not index everything, and removed, private, or platform-exclusive episodes are absent, a limitation shared by all feed-based corpus construction \citep{litterer2025sporc}.
+
+\section{Limitations}
+\label{sec:disc-limitations}
+The main limitations, consolidated:
+\begin{itemize}
+    \item Whisper output is a prediction, not a source transcript; accuracy varies with audio conditions \citep[pp.~1672--1674]{koenecke2024careless}, and generated text can contain invented passages.
+    \item Whisper segments are not guaranteed sentences or complete turns; diarization labels are anonymous and episode-local; maximum-overlap alignment selects one speaker even across overlaps and transitions.
+    \item Pitch categories summarise acoustics under uncalibrated thresholds and must never be read as identity.
+    \item Episode and chunk identifiers are deterministic under their stated inputs (path, text, settings), not content-stable across file moves or rule changes.
+    \item The encoder's token limit can silently truncate long chunks, making the embedded text shorter than the stored text.
+    \item Topic results depend on the full configuration -- embeddings, reduction, clustering, vectoriser, stopwords, reduction target -- and on the frozen chunk file; nominal parameter similarity does not make runs comparable.
+    \item Topic evaluation is primarily qualitative; coherence metrics complement but do not replace reading.
+    \item Chunk-level prevalence over-represents long and highly segmented episodes.
+\end{itemize}
+These limitations define the reading conditions of the results rather than invalidating them. The strongest claim of the thesis is methodological: a reproducible pipeline can be built, and it produces interpretable exploratory topics under realistic constraints.
+
+\section{Ethics}
+\label{sec:disc-ethics}
+The governance framework rests on four principles. \emph{Lawfulness and proportionality:} collection is limited to publicly accessible metadata and audio needed for the stated research purpose, consistent with the GDPR's purpose-limitation and data-minimisation principles \citep[Art.~5(1)(b)--(c)]{gdpr2016} and its research-safeguards regime \citep[Art.~89(1)]{gdpr2016}. \emph{Pseudonymisation and controlled linkage:} speaker identifiers are episode-local model labels, never linked across episodes; in GDPR terms this is pseudonymisation as risk reduction, not anonymisation \citep[Art.~4(5)]{gdpr2016}, in line with current European Data Protection Board (EDPB) guidance \citep{edpb2025pseudonymisation}. \emph{Context-sensitive reporting:} public availability does not settle the ethical question -- the Association of Internet Researchers (AoIR) guidelines direct researchers to weigh contextual expectations and downstream risks of aggregation and searchability \citep{franzke2020ethics}; the thesis quotes transcript material only where analytically necessary. \emph{Transparency about automated inference:} transcription, diarization, and pitch estimation are probabilistic, and their errors are treated as part of the research object.
+
+These commitments align with the profession the corpus is about: the International Federation of Social Workers (IFSW) names respect for confidentiality and privacy and the ethical use of technology among its global ethical principles \citep[Principles~6 and~8]{ifsw2018ethics}. Practically, the project redistributes no audio, analyses in aggregate, avoids individual-level claims, and recommends a removal procedure should a creator ask to be excluded from any published derivative.
+
+\section{Implications for Social-Work Research}
+\label{sec:disc-implications}
+The pipeline creates an empirical basis for studying social-work podcast discourse at a scale manual methods cannot reach -- and its correct role is to \emph{guide} qualitative interpretation, not to replace it. Researchers can use the topics to select representative chunks for close reading, compare thematic profiles across shows, and surface unexpected themes for follow-up. The broader implication is that digital professional communication in social work can be studied as data without being reduced to numbers alone: computational methods map the patterns; domain expertise interprets them. This thesis sits at that interface.
+
+% =========================================================================
+% Chapter 9
+% =========================================================================
+\chapter{Conclusion and Future Work}
+\label{ch:conclusion}
+
+\section{Summary}
+\label{sec:conc-summary}
+This thesis developed a reproducible pipeline for the large-scale analysis of German-language podcasts related to social work, and used it to explore the topics inside the resulting corpus. The pipeline downloads episodes through the fyyd directory, transcribes them with Whisper, diarizes speakers with pyannote, matches transcripts to speakers by maximum temporal overlap, estimates perceived vocal gender from pitch while preserving the underlying measurements, persists everything in structured Parquet tables connected by stable identifiers, builds speaker-consistent chunk documents, and trains and compares BERTopic models on a frozen shared input.
+
+The recorded corpus contains 4{,}416 successfully processed episodes and 2{,}039{,}935 transcript segments; the topic-model input contains 191{,}183 chunks from 4{,}400 episodes across 83 podcasts. The selected configuration -- multilingual MiniLM embeddings, UMAP with 100 neighbours, HDBSCAN with minimum cluster size 50, reduction to 200 topics -- produced 199 substantive topics at a 51.0\,\% outlier rate, and the recovered themes (children and school, therapy and care, church, politics, media, housing, debt, substance use, among others) match the domain of the corpus.
+
+\section{Answers to the Research Questions}
+\label{sec:conc-answers}
+\textbf{RQ1 -- pipeline design.} A manifest-driven architecture with per-episode state, deterministic identifiers, Parquet outputs, debug payloads, failure logs, and resumable batch processing turns distributed audio into episode-, segment-, and chunk-level research artefacts, and survives the interruptions that real multi-day processing brings.
+
+\textbf{RQ2 -- combining models without overclaiming.} Keep diarization labels anonymous and episode-local; assign transcript segments by maximum temporal overlap and store \code{Unknown} where nothing overlaps; derive pitch categories from explicit thresholds with \code{borderline} and \code{unknown} as first-class values; and store the continuous measurements beside every category.
+
+\textbf{RQ3 -- strongest configuration.} On this corpus and hardware, multilingual MiniLM with broad UMAP neighbourhoods (100), permissive HDBSCAN density settings (\code{min_cluster_size} 50, \code{min_samples} 1), and reduction to 200 topics was the most interpretable baseline -- and the comparison showed that larger encoders bought no advantage here.
+
+\textbf{RQ4 -- topics and outliers.} The recovered topics reflect the social-work-oriented sampling frame. The 51.0\,\% outlier rate should be read as conservative density-based filtering of genuinely non-thematic conversational material; forcing complete coverage would trade topic purity for numbers.
+
+\textbf{RQ5 -- methodological limits.} The limits are transcription error, diarization error, acoustic-label uncertainty, corpus bias, configuration dependence, and the primarily qualitative evaluation -- all documented, all bounded, and none removable by more computation alone.
+
+\section{Future Work}
+\label{sec:conc-future}
+Seven directions follow naturally. (1)~Compute quantitative coherence metrics across configurations and report them beside the qualitative judgements. (2)~Conduct human validation of representative chunks with social-work domain experts. (3)~Add a full-coverage clustering method (such as k-means) as a sensitivity comparison for prevalence claims. (4)~Calibrate the pitch thresholds on a small consented reference set if speaker-conditioned analysis becomes central. (5)~Add temporal analysis where publication dates are available, and analyse cross-podcast topic structure to separate shared discourse from show-specific vocabulary. (6)~Compare lemmatised and unlemmatised topic representations on the same chunks, and add repeated-n-gram hallucination filtering before chunk construction. (7)~In the direction of the registered thesis title: use the corpus built here as the basis for domain-adapted transformer training -- labelling representative chunks, then fine-tuning or further pretraining a BERT-style classifier for supervised analysis of social-work podcast content. The corpus, identifiers, and frozen chunk population constructed in this thesis are exactly the preconditions such work requires.
+
+\section{Final Statement}
+\label{sec:conc-final}
+The main result of this thesis is not a single list of topics. It is a reproducible methodological template for turning a distributed, audio-first medium into structured data for exploratory social research. The work shows that large-scale podcast analysis is feasible under realistic constraints -- one workstation, an older GPU, no special permissions -- provided that uncertainty, failure, and ethical boundaries are treated as part of the method rather than as implementation details.
+
+% =========================================================================
+% Bibliography
+% =========================================================================
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+% =========================================================================
+% Appendices
+% =========================================================================
+\appendix
+
+\chapter{Repository Structure and File Functions}
+\label{app:repo}
+This appendix maps the complete companion repository\footnote{\url{https://github.com/plasma31/podcast_transcribe}}. The \code{README.md} in the repository root mirrors the chapter structure of this thesis and links every file and function below directly.
+
+\section{Folder Structure}
+\begin{lstlisting}[language={},caption={Repository layout. Directories marked (generated) are created at runtime and ignored by Git except for the tracked Stage 2 snapshot.},label={lst:repo-tree}]
+podcast_transcribe/
+    acquisition/                  podcast discovery and download code
+        fyyd_download.py
+        podigee_scrape.py
+        rss_download.py
+    data_sources/                 podcast lists and acquisition inputs
+        list.xlsx
+        podigee_episodes.csv
+        redownload_list.xlsx
+    docs/thesis/                  extended research documentation
+        01_pipeline_and_data.md
+        02_topic_modeling.md
+        03_results_and_figures.md
+        corpus_stats.json
+        figures/                  static corpus and comparison figures
+        _make_stats_and_figures.py
+        _build_pdf.py
+    outputs/                      (generated) runtime data
+        state/                    manifest, failure log, audit table
+        parquet/episodes/         one Parquet file per completed episode
+        parquet/segments/         one Parquet file per completed episode
+        json_debug/               raw model outputs (not in checkout)
+        chunk_build/              Stage 3 outputs (created locally)
+        common_chunks/            frozen chunk corpus and embedding cache
+        bertopic_*/               one directory per model run
+    pipeline/                     transcription, chunking, modelling code
+        pipeline_core.py
+        batch_podcast_runner.py
+        run_bertopic_from_manifest.py
+        greedy_grid_search_bertopic_from_chunks.py
+        rerun_best_bertopic_from_grid.py
+        compare_bertopic_runs.py
+        bertopic_typisierung.py
+        greedy_grid_search_bertopic.py
+        bertopic_extra_stopwords.txt
+    thesis/                       this document and its figures
+        thesis.tex
+        references.bib
+        figures/
+    tools/                        audit and reporting utilities
+        audit_missing_speaker_gender.py
+        report_directory_usage.py
+    requirements.base.txt         Environment A dependencies
+    requirements.venv_bertopic.txt  Environment B snapshot
+    README.md                     concise companion documentation
+\end{lstlisting}
+
+\section{Acquisition}
+\begin{longtable}{p{0.38\linewidth}p{0.54\linewidth}}
+\caption{Acquisition files and their functions.}\\
+\toprule
+File & Purpose \\
+\midrule
+\endfirsthead
+\toprule
+File & Purpose \\
+\midrule
+\endhead
+\path{acquisition/fyyd_download.py} & primary acquisition workflow: reads the selected podcast list, resolves podcasts through fyyd, downloads episodes, writes the JSON acquisition report \\
+\path{acquisition/rss_download.py} & supporting parameterised RSS downloader; not the primary acquisition path for this corpus \\
+\path{acquisition/podigee_scrape.py} & supporting Podigee enclosure inventory writer; not the primary acquisition path \\
+\bottomrule
+\end{longtable}
+
+\section{Active Podcast Pipeline}
+\begin{longtable}{p{0.44\linewidth}p{0.48\linewidth}}
+\caption{Active pipeline files and their functions.}\\
+\toprule
+File & Purpose \\
+\midrule
+\endfirsthead
+\toprule
+File & Purpose \\
+\midrule
+\endhead
+\path{pipeline/pipeline_core.py} & single-episode transcription, diarization, temporal matching, and F0 analysis \\
+\path{pipeline/batch_podcast_runner.py} & Stage 2 inventory, state, retries, and persistence \\
+\path{pipeline/run_bertopic_from_manifest.py} & resumable chunk construction and one BERTopic training run \\
+\path{pipeline/greedy_grid_search_bertopic_from_chunks.py} & shared chunk-file selection, embedding cache, and greedy parameter search \\
+\path{pipeline/rerun_best_bertopic_from_grid.py} & preview or execute a selected grid configuration through the main runner \\
+\path{pipeline/compare_bertopic_runs.py} & compare run sizes, topic counts, assignments, and outlier rates \\
+\path{pipeline/bertopic_extra_stopwords.txt} & optional corpus-specific stopword list \\
+\bottomrule
+\end{longtable}
+
+\section{Shared and Legacy Modelling Files}
+\begin{longtable}{p{0.44\linewidth}p{0.48\linewidth}}
+\caption{Shared and legacy files retained in the repository.}\\
+\toprule
+File & Purpose and status \\
+\midrule
+\endfirsthead
+\toprule
+File & Purpose and status \\
+\midrule
+\endhead
+\path{pipeline/bertopic_typisierung.py} & supplies shared BERTopic and name-stopword helpers; its CLI targets a legacy CSV task \\
+\path{pipeline/greedy_grid_search_bertopic.py} & earlier grid search for another dataset; not a podcast entry point \\
+\path{pipeline/greedy_grid_search_bertopic_from_chunks.py.bak} & backup of the active grid runner with older vectoriser defaults; should not be executed \\
+\bottomrule
+\end{longtable}
+
+\section{Data Sources, Utilities, and Documentation}
+\begin{longtable}{p{0.44\linewidth}p{0.48\linewidth}}
+\caption{Data sources, utilities, documentation, and configuration.}\\
+\toprule
+File & Purpose \\
+\midrule
+\endfirsthead
+\toprule
+File & Purpose \\
+\midrule
+\endhead
+\path{data_sources/list.xlsx} & selected-podcast list; main input to the fyyd workflow \\
+\path{data_sources/redownload_list.xlsx} & supporting source list used only by the RSS utility \\
+\path{data_sources/podigee_episodes.csv} & tracked Podigee enclosure inventory \\
+\path{tools/audit_missing_speaker_gender.py} & speaker and F0 completeness audit \\
+\path{tools/report_directory_usage.py} & directory file-count and size report \\
+\path{docs/thesis/01_pipeline_and_data.md} & detailed corpus-construction account \\
+\path{docs/thesis/02_topic_modeling.md} & detailed embedding and topic-modelling account \\
+\path{docs/thesis/03_results_and_figures.md} & experiment comparison and interpretation \\
+\path{docs/thesis/_make_stats_and_figures.py} & rebuilds persisted statistics and figures when full outputs are present \\
+\path{docs/thesis/corpus_stats.json} & persisted corpus and model statistics used in Chapter~\ref{ch:results} \\
+\code{requirements.base.txt} & direct clean-install dependencies for acquisition and Stage 2 \\
+\code{requirements.venv_bertopic.txt} & full recorded chunking and BERTopic environment \\
+\code{.gitignore} & excludes new audio, runtime outputs, environments, and logs \\
+\bottomrule
+\end{longtable}
+
+\chapter{Command Reference}
+\label{app:commands}
+All commands run from the repository root. Environment A serves Stages 1--2, Environment B serves Stages 3--4; the README documents the tested installation of both.
+
+\begin{lstlisting}[language=bash,caption={Stage 1: acquisition.}]
+source .venv/bin/activate
+python acquisition/fyyd_download.py
+python tools/report_directory_usage.py fyyd_downloads
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash,caption={[Stage 2: smoke-test command.]Stage 2: transcription, diarization, and gender analysis (smoke test).}]
+source .venv/bin/activate
+export PYANNOTE_TOKEN="hf_replace_with_your_read_token"
+python pipeline/batch_podcast_runner.py \
+  --downloads fyyd_downloads \
+  --out_root outputs/smoke_test \
+  --state_dir outputs/smoke_test/state \
+  --whisper_model small \
+  --limit 1 \
+  --gender \
+  --rebuild_manifest
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash,caption={Speaker and F0 audit over the recorded manifest.}]
+source .venv/bin/activate
+python tools/audit_missing_speaker_gender.py \
+  --manifest outputs/state/manifest.parquet
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash,caption={Stage 3: chunk construction (after preparing manifest.local.parquet).}]
+source .venv_bertopic/bin/activate
+python pipeline/run_bertopic_from_manifest.py \
+  --manifest outputs/state/manifest.local.parquet \
+  --output-dir outputs/chunk_build \
+  --no-train
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash,caption={Stage 4: freeze the shared chunk corpus.}]
+mkdir -p outputs/common_chunks
+cp outputs/chunk_build/chunks_input.parquet \
+  outputs/common_chunks/chunks_input.parquet
+shasum -a 256 outputs/common_chunks/chunks_input.parquet
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash,caption={Stage 4: greedy grid search over the frozen chunk corpus.}]
+python pipeline/greedy_grid_search_bertopic_from_chunks.py \
+  --chunks-path outputs/common_chunks/chunks_input.parquet \
+  --common-chunks-dir outputs/common_chunks \
+  --output-dir outputs/bertopic_gridsearch \
+  --nn-grid 10,15,20,30,50 \
+  --mcs-grid 10,20,30,50,80 \
+  --coherence-weight 0.5
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash,caption={Stage 4: reproduce the selected grid configuration.}]
+python pipeline/rerun_best_bertopic_from_grid.py \
+  --best-config outputs/bertopic_gridsearch/<session>/best_config.json \
+  --manifest outputs/state/manifest.local.parquet \
+  --main-script pipeline/run_bertopic_from_manifest.py \
+  --output-dir outputs/bertopic_selected
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash,caption={The selected baseline BERTopic configuration (Table~\ref{tab:bertopic-config}).}]
+python pipeline/run_bertopic_from_manifest.py \
+  --embedding-model "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2" \
+  --embedding-device cuda \
+  --umap-n-neighbors 100 \
+  --umap-n-components 5 \
+  --umap-min-dist 0.0 \
+  --hdbscan-min-cluster-size 50 \
+  --hdbscan-min-samples 1 \
+  --vectorizer-ngram-min 1 \
+  --vectorizer-ngram-max 3 \
+  --vectorizer-min-df 10 \
+  --vectorizer-max-df 0.95 \
+  --nr-topics 200
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash,caption={Comparing documented runs and rebuilding the static figures.}]
+python pipeline/compare_bertopic_runs.py \
+  --root outputs \
+  --out outputs/bertopic_run_comparison.csv \
+  --top-n 20
+
+.venv/bin/python docs/thesis/_make_stats_and_figures.py
+\end{lstlisting}
+
+\begin{lstlisting}[language=Python,caption={Inspecting a stored episode directly with pandas.}]
+import pandas as pd
+
+episode_id = "0746f4b7a1cc7eb5b2f7e07e3e792b20b75c4753"
+episode = pd.read_parquet(f"outputs/parquet/episodes/{episode_id}.parquet")
+segments = pd.read_parquet(f"outputs/parquet/segments/{episode_id}.parquet")
+
+print(episode.T)
+print(segments[["start", "end", "speaker", "gender", "text"]].head(10))
+\end{lstlisting}
+
+\chapter{Code Listings}
+\label{app:code}
+
+\section{Prototype Script: Transcription and Diarization}
+The following listing reproduces the early single-file prototype discussed in Section~\ref{sec:arch-prototype}: load Whisper, load pyannote, transcribe one audio file, diarize it, and assign speakers by maximum overlap. The final pipeline preserves this logic inside the manifest-driven architecture.
+
+\begin{lstlisting}[caption={Prototype transcription and diarization script.}]
+import whisper
+from pyannote.audio import Pipeline
+import requests
+from pathlib import Path
+import logging
+from typing import List, Dict, Tuple, Optional
+import torch
+import gc
+import numpy as np
+
+logging.basicConfig(level=logging.INFO,
+                    format='%(asctime)s - %(levelname)s - %(message)s')
+logger = logging.getLogger(__name__)
+
+class PodcastTranscriber:
+    def __init__(self, model_size: str = "small",
+                 use_gpu: bool = torch.cuda.is_available()):
+        """Initialize the transcriber with model size and GPU settings."""
+        self.device = "cuda" if use_gpu and torch.cuda.is_available() else "cpu"
+        try:
+            torch.cuda.empty_cache()
+            gc.collect()
+
+            if self.device == "cuda":
+                torch.backends.cuda.matmul.allow_tf32 = True
+                torch.backends.cudnn.allow_tf32 = True
+
+            self.whisper_model = whisper.load_model(model_size, device=self.device)
+            self.pipeline = Pipeline.from_pretrained(
+                "pyannote/speaker-diarization",
+                use_auth_token="new_token"
+            )
+
+            if use_gpu and torch.cuda.is_available():
+                self.pipeline = self.pipeline.to(torch.device(self.device))
+
+        except Exception as e:
+            logger.error(f"Failed to initialize models: {str(e)}")
+            raise
+
+    def transcribe_podcast(self, audio_path: str) -> Tuple[List[Dict], str]:
+        """Transcribe audio file and return segments with language detection."""
+        logger.info(f"Transcribing audio file: {audio_path}")
+        try:
+            result = self.whisper_model.transcribe(
+                audio_path,
+                verbose=True,
+                fp16=False,
+                temperature=0.2
+            )
+            return result["segments"], result.get("language", "unknown")
+        except Exception as e:
+            logger.error(f"Transcription failed: {str(e)}")
+            raise
+
+    def diarize_podcast(self, audio_path: str) -> List[Dict]:
+        """Perform speaker diarization on audio file."""
+        logger.info(f"Performing speaker diarization on: {audio_path}")
+        try:
+            with torch.no_grad():
+                diarization = self.pipeline(audio_path)
+
+            segments = [
+                {"start": float(turn.start), "end": float(turn.end),
+                 "speaker": speaker}
+                for turn, _, speaker in diarization.itertracks(yield_label=True)
+            ]
+
+            torch.cuda.empty_cache()
+            gc.collect()
+
+            return segments
+
+        except Exception as e:
+            logger.error(f"Diarization failed: {str(e)}")
+            raise
+
+    @staticmethod
+    def match_segments(transcribed: List[Dict],
+                       diarized: List[Dict]) -> List[Dict]:
+        """Match transcribed segments with speakers by maximum overlap."""
+        result = []
+        for t_seg in transcribed:
+            max_overlap = 0
+            current_speaker = "Unknown"
+
+            for d_seg in diarized:
+                overlap_start = max(t_seg["start"], d_seg["start"])
+                overlap_end = min(t_seg["end"], d_seg["end"])
+                overlap = max(0, overlap_end - overlap_start)
+
+                if overlap > max_overlap:
+                    max_overlap = overlap
+                    current_speaker = d_seg["speaker"]
+
+            result.append({
+                "start": t_seg["start"],
+                "end": t_seg["end"],
+                "speaker": current_speaker,
+                "text": t_seg["text"],
+                "language": t_seg.get("language")
+            })
+        return result
+
+def main(audio_file: str, model_size: str = "small"):
+    """Main execution function."""
+    try:
+        audio_path = Path(audio_file)
+        if not audio_path.exists():
+            raise FileNotFoundError(f"Audio file not found: {audio_file}")
+
+        transcriber = PodcastTranscriber(model_size=model_size)
+
+        transcribed, lang = transcriber.transcribe_podcast(str(audio_path))
+        diarized = transcriber.diarize_podcast(str(audio_path))
+        final_segments = transcriber.match_segments(transcribed, diarized)
+
+        logger.info(f"Detected language: {lang}")
+        for seg in final_segments:
+            logger.info(
+                f"[{seg['start']:.2f}-{seg['end']:.2f}] "
+                f"Speaker: {seg['speaker']} ({seg['language']}) -> {seg['text']}"
+            )
+
+        return final_segments
+
+    except Exception as e:
+        logger.error(f"Processing failed: {str(e)}")
+        raise
+
+if __name__ == "__main__":
+    audio_file_path = "audio.mp3"
+    main(audio_file_path)
+\end{lstlisting}
+
+\section{fyyd Downloader Core}
+The following listing reproduces the functional core of \path{acquisition/fyyd_download.py} as described in Section~\ref{sec:impl-stage1}: search a podcast, list its episodes, and download each enclosure in streamed blocks with retries.
+
+\begin{lstlisting}[caption={Core functions of the fyyd downloader.}]
+import os
+import json
+import time
+import requests
+import pandas as pd
+
+EXCEL_PATH = "list.xlsx"
+OUTPUT_DIR = "fyyd_downloads"
+RESULTS_JSON = "fyyd_results.json"
+
+FYYD_BASE = "https://api.fyyd.de/0.2"
+
+def fyyd_search_podcast(name):
+    """Search podcast by name using the fyyd API."""
+    url = f"{FYYD_BASE}/search/podcast"
+    resp = requests.get(url, params={"term": name})
+    resp.raise_for_status()
+    results = resp.json().get("data", [])
+    if not results:
+        return None
+    # Return first matching podcast
+    return results[0]
+
+def fyyd_get_episodes(podcast_id):
+    """Fetch episodes for a podcast id."""
+    url = f"{FYYD_BASE}/podcast/episodes"
+    resp = requests.get(url, params={"podcast_id": podcast_id, "count": 1000})
+    resp.raise_for_status()
+    episodes_data = resp.json().get("data", [])
+    return episodes_data.get("episodes", [])
+
+def download_audio(filename, url, output_dir):
+    """Download one audio file with streaming, in 256 KiB blocks."""
+    os.makedirs(output_dir, exist_ok=True)
+    save_path = os.path.join(output_dir, filename)
+    with requests.get(url, stream=True, timeout=(10, 20)) as r:
+        r.raise_for_status()
+        with open(save_path, "wb") as f:
+            for chunk in r.iter_content(chunk_size=1024 * 256):
+                if chunk:
+                    f.write(chunk)
+    return save_path
+
+def download_with_retries(filename, url, output_dir, retries=3):
+    for i in range(retries):
+        try:
+            return download_audio(filename, url, output_dir)
+        except Exception as e:
+            print(f"Retry {i+1}/{retries} failed: {e}")
+            time.sleep(2)
+    raise Exception("All retries failed")
+\end{lstlisting}
+
+\section{Manifest-Driven Batch Processing (Pseudocode)}
+\begin{lstlisting}[caption={Manifest-driven batch-processing pseudocode (Stage 2 control flow).}]
+def run_batch(manifest, inventory, config):
+    manifest = merge_inventory_with_manifest(inventory, manifest)
+    jobs = select_jobs(manifest, retry_failed=config.retry_failed)
+
+    for episode in jobs:
+        mark_running(episode)
+        save_manifest(manifest)
+        try:
+            artifacts = pipeline.process_episode(episode.path)
+            write_episode_parquet(artifacts.episode)
+            write_segment_parquet(artifacts.segments)
+            write_debug_json(artifacts.debug)
+            mark_done(episode, artifacts.paths)
+        except Exception as error:
+            mark_failed(episode, error)
+            append_failure_log(episode, error)
+        finally:
+            save_manifest(manifest)
+            collect_garbage()
+            empty_cuda_cache_if_available()
+\end{lstlisting}
+
+\end{document}
